@@ -546,17 +546,16 @@ const URL_FERIADOS = y => `https://api.argentinadatos.com/v1/feriados/${y}`;
 const URL_BCRA = (id, desde, hasta, off) => `https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/${id}?desde=${desde}&hasta=${hasta}&offset=${off}`;
 
 const LECAP_DEFAULT = [
-  {t:"S30O6", e:"2025-10-31", v:"2026-10-30", tem:2.55},
   {t:"S13N6", e:"2026-06-30", v:"2026-11-13", tem:2.10},
   {t:"S30N6", e:"2025-12-15", v:"2026-11-30", tem:2.30},
   {t:"T15E7", e:"2025-01-31", v:"2027-01-15", tem:2.05},
   {t:"S29E7", e:"2026-08-31", v:"2027-01-29", tem:2.25},
+  {t:"S26F7", e:"2026-10-30", v:"2027-02-26", tem:2.10},
   {t:"T30A7", e:"2025-10-31", v:"2027-04-30", tem:2.55},
   {t:"T31Y7", e:"2025-12-15", v:"2027-05-31", tem:2.40},
   {t:"T30J7", e:"2026-01-16", v:"2027-06-30", tem:2.58},
 ];
 const CER_DEFAULT = [
-  {t:"TZXO6", e:"2024-10-31", v:"2026-10-30"},
   {t:"X30N6", e:"2025-12-15", v:"2026-11-30"},
   {t:"TZXD6", e:"2024-03-15", v:"2026-12-15"},
   {t:"X29E7", e:"2026-08-14", v:"2027-01-29"},
@@ -565,6 +564,7 @@ const CER_DEFAULT = [
   {t:"TZXY7", e:"2025-12-15", v:"2027-05-31"},
   {t:"TZX27", e:"2024-02-01", v:"2027-06-30"},
   {t:"TZXS7", e:"2026-03-31", v:"2027-09-30"},
+  {t:"TZXO7", e:"2026-06-29", v:"2027-10-29", cb:788.9793},   // CER inicial publicado; la emisión es aproximada
   {t:"TZXD7", e:"2024-03-15", v:"2027-12-15"},
   {t:"TZXM8", e:"2026-04-01", v:"2028-03-31"},
   {t:"TZX28", e:"2024-02-01", v:"2028-06-30"},
@@ -1756,6 +1756,8 @@ for (const tab of ["lecaps", "cer", "tamar", "dl"]){
   });
   ed.addEventListener("click", e => {
     const b = e.target.closest("[data-del]"); if (!b) return;
+    const quitado = S[tab][+b.dataset.del]?.t;
+    if (quitado){ const bor = new Set(store.get("cb-borrados", [])); bor.add(quitado); store.set("cb-borrados", [...bor]); }
     S[tab].splice(+b.dataset.del, 1); guardar(); pintarEditor(tab); render(); msg.textContent = "Instrumento quitado.";
   });
 }
@@ -1801,6 +1803,16 @@ let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTime
 
 // ---------- Arranque ----------
 (async function init(){
+  // Limpieza automática: saca de todas las listas los bonos que ya vencieron (también los guardados en el navegador)
+  const hoyV = hoyAR();
+  const borrados = new Set(store.get("cb-borrados", []));
+  const BASE = {lecaps: LECAP_DEFAULT, cer: CER_DEFAULT, tamar: TAMAR_DEFAULT, dl: DL_DEFAULT};
+  for (const k of ["lecaps", "cer", "tamar", "dl"]){
+    const tiene = new Set(S[k].map(i => i.t));
+    for (const d of BASE[k]) if (!tiene.has(d.t) && !borrados.has(d.t)) S[k].push({...d});   // instrumentos nuevos de la lista base
+    S[k] = S[k].filter(i => !i.v || i.v > hoyV).sort((a, b) => (a.v || "9") < (b.v || "9") ? -1 : 1);
+  }
+  guardar();
   const h = (location.hash || "").slice(1);
   const TABS = ["lecaps", "cer", "tamar", "dl", "be", "sim", "cedears", "acciones"];
   if (TABS.includes(h)) S.prefs.tab = h;
