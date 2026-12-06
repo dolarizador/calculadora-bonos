@@ -295,6 +295,7 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
     <button role="tab" data-tab="cer" aria-selected="false">CER</button>
     <button role="tab" data-tab="tamar" aria-selected="false">TAMAR</button>
     <button role="tab" data-tab="dl" aria-selected="false">Dólar linked</button>
+    <button role="tab" data-tab="norm" aria-selected="false">Curva normalizada</button>
     <button role="tab" data-tab="top" aria-selected="false">Top</button>
     <button role="tab" data-tab="cedears" aria-selected="false">CEDEARs</button>
     <button role="tab" data-tab="acciones" aria-selected="false">Acciones</button>
@@ -417,6 +418,39 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
     </div>
   </section>
 
+  <!-- CURVA NORMALIZADA -->
+  <section class="panel" data-panel="norm" hidden>
+    <div class="card">
+      <h2>Escenario para normalizar</h2>
+      <p class="hint">Todo se pasa a tasa nominal en pesos para verlo en un solo gráfico. CER: el CER publicado por el BCRA y, desde el último dato, proyectado con tu inflación hasta vto − 10 hábiles. TAMAR: con la TAMAR proyectada de la solapa TAMAR. Tasa fija: tal cual (incluye los CER/TAMAR ya fijos). Duales: cada pata por separado.</p>
+      <div class="cerbox">
+        <div class="ctl"><span>Métrica</span><div class="seg" id="normK"><button type="button" data-v="tem">TEM</button><button type="button" data-v="tna">TNA</button><button type="button" data-v="tea">TEA</button></div></div>
+        <label class="ctl"><span>Inflación mensual meses 1-3 %</span><input type="text" inputmode="decimal" id="nInf1" style="width:120px"></label>
+        <label class="ctl"><span>Meses 4-12 %</span><input type="text" inputmode="decimal" id="nInf2" style="width:110px"></label>
+        <label class="ctl"><span>Mes 13 en adelante %</span><input type="text" inputmode="decimal" id="nInf3" style="width:110px"></label>
+        <div class="ctl"><span>TAMAR proyectada</span><div class="big" id="normTam">—</div><span class="note">se cambia en la solapa TAMAR</span></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="toggle"><input type="checkbox" id="nfFija"> Tasa fija</label>
+        <label class="toggle"><input type="checkbox" id="nfCer"> CER</label>
+        <label class="toggle"><input type="checkbox" id="nfTamar"> TAMAR</label>
+        <label class="toggle"><input type="checkbox" id="nfDual"> Duales (cada pata)</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Curva normalizada</h2>
+      <p class="hint" id="normHint">Tasa nominal en pesos contra duration modificada. Una curva ajustada por familia; los duales no entran en el ajuste.</p>
+      <div class="chart" id="chartN"><svg id="svgN" role="img" aria-label="Curva normalizada"></svg><div class="tip" id="tipN" hidden></div></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Tasa fija</span><span><i style="background:var(--pos)"></i>CER (con tu inflación)</span><span><i style="background:var(--boncap)"></i>TAMAR</span><span><i style="background:var(--manual)"></i>Duales: cada pata</span><span><i class="line"></i>Ajuste por familia (mismo color)</span></div>
+    </div>
+    <div class="card">
+      <h2>Todos los bonos en pesos, normalizados</h2>
+      <p class="hint">Tocá un encabezado para ordenar. «vs tasa fija» = TEM del bono menos la TEM de la curva de tasa fija al mismo plazo, en pb: positivo rinde más que la tasa fija con tu escenario.</p>
+      <div class="tscroll"><table id="tblN"></table></div>
+      <p class="note" id="notaN" style="margin-top:10px"></p>
+    </div>
+  </section>
+
   <!-- TOP -->
   <section class="panel" data-panel="top" hidden>
     <div class="card">
@@ -471,7 +505,7 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
       <h2>Curva dólar linked</h2>
       <p class="hint">TIR en dólares contra duration modificada, con ajuste logarítmico.</p>
       <div class="chart" id="chartD"><svg id="svgD" role="img" aria-label="Curva dólar linked"></svg><div class="tip" id="tipD" hidden></div></div>
-      <div class="legend"><span><i style="background:var(--accent)"></i>Letras (LELINK)</span><span><i style="background:var(--boncap)"></i>Bonos (BONTE DL)</span><span><i class="line"></i>Curva ajustada</span></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Letras (LELINK)</span><span><i style="background:var(--boncap)"></i>Bonos (BONTE DL)</span><span><i style="background:var(--manual)"></i>Dual TAMAR (TMVE8, fuera del ajuste)</span><span><i class="line"></i>Curva ajustada</span></div>
     </div>
     <div class="card">
       <div class="cardhead">
@@ -603,8 +637,9 @@ const DL_DEFAULT = [
   {t:"TZV27", e:"", v:"2027-06-30"},
   {t:"TZV28", e:"", v:"2028-06-30"},
   {t:"TZVD8", e:"", v:"2028-12-15"},
+  {t:"TMVE8", e:"2026-07-30", v:"2028-01-31"},   // dual: paga el mayor entre 100 USD (A3500) y la pata TAMAR
 ];
-const tipoDl = t => t.startsWith("D") ? "LELINK" : "BONTE";
+const tipoDl = t => t.startsWith("TMV") ? "DUAL TAMAR" : t.startsWith("D") ? "LELINK" : "BONTE";
 const tipoTamar = t => t.startsWith("TXM") ? "DUAL CER" : t.startsWith("TMV") ? "DUAL USD" : "TAMAR";
 const tipoCer = t => CUPONES[t] ? "CUPÓN" : t.startsWith("TXM") ? "DUAL" : t.startsWith("X") ? "LECER" : "BONCER";
 const FERIADOS_RESPALDO = ["2026-01-01","2026-02-16","2026-02-17","2026-03-23","2026-03-24","2026-04-02","2026-04-03",
@@ -621,7 +656,7 @@ const S = {
   cer: store.get("cb-cer-v4", null) || CER_DEFAULT.map(x => ({...x})),
   tamar: store.get("cb-tamar-v2", null) || TAMAR_DEFAULT.map(x => ({...x})),
   dl: store.get("cb-dl-v1", null) || DL_DEFAULT.map(x => ({...x})),
-  prefs: Object.assign({modo:"T+1", fecha:null, fuente:"c", tab:"lecaps", tema:null, tamProy:"p5", tcFuente:"vivo", cinta:true, topFam:"todos", topN:10, topOp:true, alSalto:30, alCierre:100, alDias:30, alToast:true, ciUrl:""}, store.get("cb-prefs", {})),
+  prefs: Object.assign({modo:"T+1", fecha:null, fuente:"c", tab:"lecaps", tema:null, tamProy:"p5", tcFuente:"vivo", cinta:true, topFam:"todos", topN:10, topOp:true, alSalto:30, alCierre:100, alDias:30, alToast:true, ciUrl:"", nInf1:2, nInf2:2, nInf3:2, normK:"tem", normFam:{fija:true, cer:true, tamar:true, dual:true}}, store.get("cb-prefs", {})),
   manual: {},            // precios escritos a mano: {ticker: precio}
   precios: {}, prev: {}, movidos: new Set(), ultMov: null,
   feriados: new Set(FERIADOS_RESPALDO),
@@ -632,7 +667,7 @@ const S = {
   favs: new Set(store.get("cb-favs", [])),
   rvf: {cedears: {q:"", mon:"ARS", fav:false, op:false}, acciones: {q:"", mon:"ARS", fav:false, op:false}},
   estado: "cargando", hora: null,
-  sort: {lecaps:{k:"dias", dir:1}, cer:{k:"dias", dir:1}, tamar:{k:"dias", dir:1}, dl:{k:"dias", dir:1}, cedears:{k:"t", dir:1}, acciones:{k:"t", dir:1}},
+  sort: {lecaps:{k:"dias", dir:1}, cer:{k:"dias", dir:1}, tamar:{k:"dias", dir:1}, dl:{k:"dias", dir:1}, norm:{k:"dm", dir:1}, cedears:{k:"t", dir:1}, acciones:{k:"t", dir:1}},
   timer: null, datos: {},
   alertas: [], alertaDia: new Set(), snap: null,
 };
@@ -911,12 +946,18 @@ function calcDl(liq){
     const dias = dn(i.v) - dn(liq); if (dias <= 0) continue;
     const {p, manual} = precioDe(i.t), q = S.precios[i.t];
     const f = {t:i.t, tipo: tipoDl(i.t), p, manual, vivo: vivoDe(i.t), var: q ? q.pct_change : null, dias, v:i.v};
+    if (i.t.startsWith("TMV")){                                   // dual TAMAR / dólar: la pata TAMAR sale de la solapa TAMAR
+      f.dual = true;
+      const pt = (S.datos.tamar?.filas || []).find(x => x.t === i.t);
+      if (pt?.vf){ f.vfTam = pt.vf; f.tcInd = pt.vf / 100; if (tc) f.devInd = (f.tcInd / tc - 1) * 100; }
+    }
     if (p && tc){
       f.pusd = p / tc;
-      const m = tasas(100 / f.pusd, dias);
+      const m = tasas(100 / f.pusd, dias);                         // en el dual: TIR USD de la pata dólar (el piso en dólares)
       Object.assign(f, {tir:m.tea*100, tna:m.tna*100, tem:m.tem*100, dm:m.dm});
       const tea = teaLecapA(dias);
-      if (tea != null){
+      if (tea != null && f.dual && f.vfTam >= p * Math.pow(1 + tea, dias / 365)){ f.ganaPiso = true; }   // la pata TAMAR sola ya empata o le gana a la Lecap
+      else if (tea != null){
         f.tcbe = (p / 100) * Math.pow(1 + tea, dias / 365);          // dólar al que empata con la curva Lecap
         f.dev = (f.tcbe / tc - 1) * 100;
         f.devm = (Math.pow(f.tcbe / tc, 30 / dias) - 1) * 100;
@@ -925,7 +966,56 @@ function calcDl(liq){
     filas.push(f);
   }
   filas.sort((a,b) => a.dias - b.dias);
-  return {filas, fit: ponerVsCurva(filas, "tir"), ult, tc, fuenteTc};
+  const fit = ponerVsCurva(filas.filter(f => !f.dual), "tir");      // el dual no entra en la curva: la opción TAMAR le baja la TIR
+  if (fit) filas.filter(f => f.dual && razonable(f, "tir")).forEach(f => f.vsc = (f.tir - (fit.a + fit.b * Math.log(f.dm))) * 100);
+  return {filas, fit, ult, tc, fuenteTc};
+}
+
+// ---------- Curva normalizada ----------
+function infMes(dDesdeHoy){ const P = S.prefs, m = dDesdeHoy / 30.4375; const v = m < 3 ? P.nInf1 : m < 12 ? P.nInf2 : P.nInf3; return v != null && isFinite(v) ? v : 2; }
+let cerUlt = null;
+function cerProyectado(fecha){                  // CER publicado, o proyectado desde el último dato con la inflación del escenario
+  const v = S.cerSerie.get(fecha); if (v != null) return {v, proy: false};
+  if (!cerUlt || !S.cerSerie.has(cerUlt)){ cerUlt = null; for (const k of S.cerSerie.keys()) if (!cerUlt || k > cerUlt) cerUlt = k; }
+  if (!cerUlt) return null;
+  if (fecha < cerUlt){ const c = cerEn(fecha); return c ? {v: c.v, proy: false} : null; }
+  const hoy = dn(hoyAR()); let val = S.cerSerie.get(cerUlt);
+  for (let d = dn(cerUlt) + 1; d <= dn(fecha); d++) val *= Math.pow(1 + infMes(Math.max(0, d - hoy)) / 100, 1 / 30.4375);
+  return {v: val, proy: true, desde: cerUlt};
+}
+function calcNorm(){
+  const filas = [], d = S.datos;
+  const add = o => { if (o.p > 0 && o.vf > 0 && o.dias > 0){ const m = tasas(o.vf / o.p, o.dias); Object.assign(o, {tna: m.tna*100, tem: m.tem*100, tea: m.tea*100, dm: m.dm}); } filas.push(o); };
+  for (const f of d.lecaps?.filas || []) add({t: f.t, tk: f.t, fam: "fija", pata: f.tipo, p: f.p, vf: f.vf, dias: f.dias, v: f.v});
+  for (const f of d.cer?.filas || []){
+    if (f.tipo === "CUPÓN" || !f.base) continue;                 // TX28 tiene cupones: no es comparable con un cupón cero
+    const c = cerProyectado(habilAtras(f.v, 10)); if (!c) continue;
+    const dual = f.tipo === "DUAL";
+    add({t: dual ? f.t + " CER" : f.t, tk: f.t, fam: dual ? "dual" : "cer", pata: dual ? "Dual · pata CER" : f.tipo, p: f.p, vf: 100 * c.v / f.base, dias: f.dias, v: f.v, proy: c.proy, dual});
+  }
+  for (const f of d.tamar?.filas || []){
+    if (!f.vf) continue;
+    const dual = f.tipo !== "TAMAR";
+    add({t: dual ? f.t + " TAM" : f.t, tk: f.t, fam: dual ? "dual" : "tamar", pata: dual ? (f.tipo === "DUAL USD" ? "Dual USD · pata TAMAR" : "Dual · pata TAMAR") : "TAMAR", p: f.p, vf: f.vf, dias: f.dias, v: f.v, dual});
+  }
+  const porTk = {};                                               // duales: cuál pata paga más
+  filas.filter(f => f.dual).forEach(f => (porTk[f.tk] ||= []).push(f));
+  for (const legs of Object.values(porTk)) if (legs.length > 1){
+    const mx = legs.reduce((a, b) => a.vf >= b.vf ? a : b);
+    legs.forEach(l => { l.paga = l === mx; l.otra = legs.find(x => x !== l); });
+  }
+  for (const f of filas){                                         // spread contra la curva de tasa fija al mismo plazo (TEM, pb)
+    if (f.fam === "fija" || f.tem == null) continue;
+    const tea = teaLecapA(f.dias); if (tea != null) f.vsf = (f.tem - (Math.pow(1 + tea, 1/12) - 1) * 100) * 100;
+  }
+  const k = S.prefs.normK || "tem", fits = [];
+  for (const [fam, color] of [["fija", "var(--accent)"], ["cer", "var(--pos)"], ["tamar", "var(--boncap)"]]){
+    if (!S.prefs.normFam?.[fam]) continue;
+    const fs = filas.filter(f => f.fam === fam && razonable(f, k)); if (fs.length < 3) continue;
+    const fit = ajusteLog(fs.map(f => f.dm), fs.map(f => f[k]));
+    if (fit) fits.push({...fit, color, x0: Math.min(...fs.map(f => f.dm)), x1: Math.max(...fs.map(f => f.dm))});
+  }
+  return {filas, fits, k};
 }
 
 // ---------- Top: rankings de todas las familias ----------
@@ -1201,6 +1291,11 @@ function pintarTape(liq){
     const top = fs.length ? fs.reduce((a,f) => f.tem > a.tem ? f : a) : null;
     tiles([["Liquidación", fFecha(liq), modo], ["TEM promedio", prom != null ? fmt(prom)+"%" : "—", `${fs.length} con precio`],
       ["Mayor TEM", top ? fmt(top.tem)+"%" : "—", top ? top.t : ""], ...mejoresPeores(fs)]);
+  } else if (S.prefs.tab === "norm"){
+    const n = S.datos.norm, P = S.prefs, k = n?.k || "tem", lab = {tem: "TEM", tna: "TNA", tea: "TEA"}[k];
+    const prom = fam => { const v = (n?.filas || []).filter(f => f.fam === fam && razonable(f, k)).map(f => f[k]); return v.length ? fmt(v.reduce((a, b) => a + b, 0) / v.length) + "%" : "—"; };
+    tiles([["Liquidación", fFecha(liq), modo], [lab + " tasa fija", prom("fija"), "promedio"], [lab + " CER", prom("cer"), `inflación ${fmt(P.nInf1 ?? 2)} / ${fmt(P.nInf2 ?? 2)} / ${fmt(P.nInf3 ?? 2)}%`],
+      [lab + " TAMAR", prom("tamar"), S.datos.tamar?.proy != null ? `TAMAR ${fmt(S.datos.tamar.proy)}%` : ""], ["Duales", String(new Set((n?.filas || []).filter(f => f.dual).map(f => f.tk)).size), "cada pata por separado"]]);
   } else if (S.prefs.tab === "top"){
     const fs = filasTop(), monto = fs.reduce((a, r) => a + r.monto, 0), ops = fs.reduce((a, r) => a + r.ops, 0);
     const lider = fs.filter(r => r.monto > 0).sort((a, b) => b.monto - a.monto)[0];
@@ -1257,10 +1352,10 @@ function pintarCurva(ids, filas, yk, fit, ylab, colorDe, tipHtml){
   ty.forEach(v => { if (v < yMin || v > yMax) return; g += `<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v, ty.dec)}%</text>`; });
   tx.forEach(v => { if (v > xMax) return; g += `<line x1="${X(v)}" x2="${X(v)}" y1="${P.t}" y2="${H-P.b}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(v)}" y="${H-P.b+18}" text-anchor="middle">${fmt(v, tx.dec)}</text>`; });
   g += `<text x="${(P.l + W - P.r)/2}" y="${H-4}" text-anchor="middle">Duration modificada (años)</text><text x="${P.l}" y="${P.t-8}" text-anchor="start">${ylab}</text>`;
-  if (fit){
-    const x0 = Math.min(...fs.map(f=>f.dm)), x1 = Math.max(...fs.map(f=>f.dm)); let path = "";
-    for (let k = 0; k <= 60; k++){ const x = x0 + (x1-x0)*k/60; path += (k ? "L" : "M") + X(x).toFixed(1) + " " + Y(fit.a + fit.b*Math.log(x)).toFixed(1); }
-    g += `<path d="${path}" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 5"/>`;
+  for (const ft of (Array.isArray(fit) ? fit : fit ? [fit] : [])){            // una o varias curvas ajustadas
+    const x0 = ft.x0 ?? Math.min(...fs.map(f=>f.dm)), x1 = ft.x1 ?? Math.max(...fs.map(f=>f.dm)); let path = "";
+    for (let k = 0; k <= 60; k++){ const x = x0 + (x1-x0)*k/60, y = Math.min(Math.max(ft.a + ft.b*Math.log(x), yMin), yMax); path += (k ? "L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); }
+    g += `<path d="${path}" fill="none" stroke="${ft.color || "var(--muted)"}" stroke-width="1.6" stroke-dasharray="5 5" opacity="${ft.color ? .75 : 1}"/>`;
   }
   fs.forEach((f, i) => {
     const above = i % 2 === 0, ring = f.manual ? `stroke="var(--manual)" stroke-width="2.5"` : `stroke="var(--surface)" stroke-width="1.5"`;
@@ -1297,7 +1392,8 @@ const COLS = {
   dl: [
     {k:"t", h:"Ticker", l:true}, {k:"p", h:"Precio $"}, {k:"var", h:"Var %"}, {k:"pusd", h:"Precio USD", d:3}, {k:"tir", h:"TIR USD %", strong:true},
     {k:"tna", h:"TNA %"}, {k:"tem", h:"TEM %"}, {k:"dm", h:"Dur. Mod.", d:3}, {k:"vsc", h:"vs Curva (pb)"}, {k:"dias", h:"Días", d:0},
-    {k:"tcbe", h:"Dólar breakeven", d:2}, {k:"dev", h:"Deval. implícita %"}, {k:"devm", h:"Deval. mensual %"}, {k:"v", h:"Vencimiento"},
+    {k:"tcbe", h:"Dólar breakeven", d:2}, {k:"dev", h:"Deval. implícita %"}, {k:"devm", h:"Deval. mensual %"},
+    {k:"tcInd", h:"TC indif. patas", d:2}, {k:"devInd", h:"Deval. p/ pata USD %"}, {k:"v", h:"Vencimiento"},
     {k:"tipo", h:"Tipo", l:true},
   ],
   tamar: [
@@ -1358,6 +1454,7 @@ function notaTabla(tab, filas){
   if (sin.length) t += ` Sin precio: ${sin.join(", ")}.`;
   if (tab === "lecaps" && filas.some(f => f.fijo)) t += " En verde: bonos CER, TAMAR o duales cuyo pago final ya está definido (CER de vto − 10 hábiles ya publicado, o tira de TAMAR cerrada). Se calculan como una Lecap con ese pago final y salen de sus solapas. Pasá el mouse por la fila para ver de dónde sale el pago.";
   if (tab === "cer") t += " Cupón cero: TIR real = (100 / (Precio / Coef. CER))^(365/días) − 1. TNA real con capitalización semestral: 2 × ((1 + TIR)^½ − 1). Duales: pata CER (capital × coef. CER). TX28: TIR del flujo real de cupones y amortizaciones.";
+  if (tab === "dl" && filas.some(f => f.dual)) t += " TMVE8 (dual TAMAR / A3500): paga el mayor entre 100 USD al A3500 y la pata TAMAR. La TIR USD es la de la pata dólar, o sea el piso en dólares; no entra en el ajuste de la curva, y su «vs curva» es la TIR USD que resignás por tener el piso TAMAR. TC indif. patas = pago proyectado de la pata TAMAR (solapa TAMAR) / 100: si el A3500 al vencimiento queda arriba, cobra la pata dólar. Deval. p/ pata USD = cuánto tiene que subir el dólar desde hoy para llegar ahí.";
   if (tab === "dl") t += " Precio USD = precio en pesos / tipo de cambio (último mayorista operado o A3500, según lo elegido). TIR USD = (100 / precio USD)^(365/días) − 1; TNA simple. Dólar breakeven: el A3500 al vencimiento que te deja igual que la curva de Lecaps al mismo plazo (si el dólar termina arriba, gana el dollar linked). Deval. implícita: cuánto tiene que subir el A3500 desde hoy para llegar al breakeven.";
   if (tab === "tamar") t += " VT proy. = 100 × (1 + TEM)^(meses 30/360), con TEM = [(1 + (TAMAR prom. + margen) × 32/365)^(365/32)]^(1/12) − 1. TAMAR prom. = días conocidos del BCRA + días restantes con la TAMAR proyectada. TNA 32 d = TNA equivalente a un plazo fijo de 32 días, comparable con la TAMAR; Margen = TNA 32 d − TAMAR proyectada (lo que paga el bono por encima de la TAMAR a ese precio). Duales: solo la pata TAMAR. TMVE8: VN en dólares, la pata TAMAR corre sobre VN × A3500 de emisión.";
   $(IDS[tab].nota).textContent = t;
@@ -1486,6 +1583,37 @@ function pintarHeat(tab, fs){
     const txt = n.w > 34 && n.h > 18 ? `<b style="font-size:${fs_}px">${esc(n.t)}</b>` + (n.h > 34 && n.w > 46 ? `<span style="font-size:${Math.max(9, fs_ * .72)}px">${n.var == null ? "–" : (n.var > 0 ? "+" : "") + fmt(n.var) + "%"}</span>` : "") : "";
     return `<div class="hb" data-hq="${esc(n.t)}" title="${esc(n.t)} · ${fmt(n.c, 2)} · ${n.var == null ? "–" : fmt(n.var) + "%"}" style="left:${n.x.toFixed(1)}px;top:${n.y.toFixed(1)}px;width:${n.w.toFixed(1)}px;height:${n.h.toFixed(1)}px;background:${colorVar(n.var)}">${txt}</div>`;
   }).join("");
+}
+
+// ---------- Render: curva normalizada ----------
+const FAM_N = {fija: ["Tasa fija", "var(--accent)", "f-lecaps"], cer: ["CER", "var(--pos)", "f-cer"], tamar: ["TAMAR", "var(--boncap)", "f-tamar"], dual: ["Dual", "var(--manual)", "f-dl"]};
+function pintarNorm(){
+  const P = S.prefs, n = S.datos.norm; if (!n) return;
+  const k = n.k, lab = {tem: "TEM", tna: "TNA", tea: "TEA"}[k], nf = P.normFam || {};
+  document.querySelectorAll("#normK button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === k));
+  for (const id of ["nInf1", "nInf2", "nInf3"]) if (document.activeElement !== $(id)) $(id).value = P[id] != null ? String(P[id]).replace(".", ",") : "";
+  $("nfFija").checked = !!nf.fija; $("nfCer").checked = !!nf.cer; $("nfTamar").checked = !!nf.tamar; $("nfDual").checked = !!nf.dual;
+  $("normTam").textContent = S.datos.tamar?.proy != null ? fmt(S.datos.tamar.proy, 2) + "%" : "—";
+  const vis = n.filas.filter(f => nf[f.fam]);
+  pintarCurva({svg: "svgN", chart: "chartN", tip: "tipN"}, vis, k, n.fits, lab + " nominal",
+    f => FAM_N[f.fam][1],
+    f => `<b>${esc(f.t)}</b> · ${esc(f.pata)}${f.paga ? " · <b>paga esta pata</b>" : ""}<br>${lab} ${fmt(f[k])}% · TEA ${fmt(f.tea)}%<br>Precio ${fmt(f.p, 3)} · pago proy. ${fmt(f.vf, 2)}${f.proy ? " (CER proyectado)" : ""}<br>${f.dias} días${f.vsf != null ? ` · vs tasa fija ${fPb(f.vsf)} pb` : ""}${f.otra ? `<br>Otra pata (${esc(f.otra.t.split(" ")[1])}): ${lab} ${fmt(f.otra[k])}%` : ""}`);
+  const cols = [
+    {k: "t", h: "Ticker", l: true, f: f => `<a class="tka" href="#${f.fam === "fija" ? "lecaps" : f.fam === "dual" ? (f.pata.includes("CER") ? "cer" : "tamar") : f.fam}" data-goto="${f.fam === "fija" ? "lecaps" : f.fam === "dual" ? (f.pata.includes("CER") ? "cer" : "tamar") : f.fam}">${esc(f.tk)}</a>`, cls: "tk"},
+    {k: "fam", h: "Familia", l: true, f: f => `<span class="tag ${FAM_N[f.fam][2]}">${FAM_N[f.fam][0]}</span>`},
+    {k: "pata", h: "Pata / tipo", l: true, f: f => esc(f.pata) + (f.paga ? ' <span class="tag fija">PAGA</span>' : "")},
+    {k: "p", h: "Precio", f: f => fmt(f.p, 3)},
+    {k: "vf", h: "Pago final proy.", f: f => fmt(f.vf, 2) + (f.proy ? '<span class="dim" title="Con CER proyectado">*</span>' : "")},
+    {k: "tna", h: "TNA %", f: f => fmt(f.tna)}, {k: "tem", h: "TEM %", f: f => fmt(f.tem), cls: k === "tem" ? "strong" : ""}, {k: "tea", h: "TEA %", f: f => fmt(f.tea)},
+    {k: "dm", h: "Dur. Mod.", f: f => fmt(f.dm, 3)}, {k: "dias", h: "Días", f: f => String(f.dias)},
+    {k: "vsf", h: "vs tasa fija (pb)", f: f => f.vsf == null ? "–" : `<span class="pill ${Math.abs(f.vsf) < 5 ? "flat" : signo(f.vsf)}">${fPb(f.vsf)}</span>`},
+    {k: "v", h: "Vencimiento", f: f => fFecha(f.v)},
+  ];
+  const s = S.sort.norm, fs = [...vis].sort((a, b) => { const x = a[s.k], y = b[s.k]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * s.dir; });
+  $("tblN").innerHTML = `<thead><tr>${cols.map(c => `<th class="sort${c.l ? " l" : ""}" data-k="${c.k}">${c.h}${c.k === s.k ? `<span class="arr">${s.dir > 0 ? "↑" : "↓"}</span>` : ""}</th>`).join("")}</tr></thead><tbody>`
+    + (fs.length ? fs.map(f => `<tr${f.dual && !f.paga ? ' style="opacity:.7"' : ""}>${cols.map(c => `<td class="${c.l ? "l " : ""}${c.cls || ""}">${c.f(f)}</td>`).join("")}</tr>`).join("") : `<tr><td class="l" colspan="${cols.length}">Sin datos todavía.</td></tr>`) + "</tbody>";
+  const proy = n.filas.some(f => f.proy);
+  $("notaN").textContent = `Pago final proyectado por cada 100 VN, en pesos. ${proy ? `CER: publicado hasta ${fFecha(cerUlt)}; desde ahí, proyectado con la inflación del escenario (*). ` : ""}TAMAR: promedio con la tira real del BCRA y el resto con la TAMAR proyectada. Duales: cada pata con su propio pago; «PAGA» marca la mayor con tu escenario, y la otra se ve más tenue. TMVE8: solo la pata TAMAR (la pata dólar está en Dólar linked). TX28 queda afuera por tener cupones. Las curvas ajustadas no incluyen a los duales.`;
 }
 
 // ---------- Render: Top ----------
@@ -1651,6 +1779,7 @@ function render(){
   S.datos.lecaps = calcLecaps(liq);
   S.datos.dl = calcDl(liq);
   if (S.prefs.tab === "top") S.datos.top = calcTop(liq);
+  if (S.prefs.tab === "norm") S.datos.norm = calcNorm();
   if (URL_RV[S.prefs.tab]) S.datos.rv = pintarRV(S.prefs.tab);
   pintarCinta(); pintarCinta2();
   pintarEstado(); pintarTape(liq);
@@ -1662,14 +1791,16 @@ function render(){
     pintarTabla("lecaps", d.filas); notaTabla("lecaps", d.filas);
   } else if (S.prefs.tab === "top"){
     pintarTop();
+  } else if (S.prefs.tab === "norm"){
+    pintarNorm();
   } else if (URL_RV[S.prefs.tab]){
     // CEDEARs y acciones: la tabla ya se pintó arriba
   } else if (S.prefs.tab === "dl"){
     const d = S.datos.dl;
     pintarTcBox(d);
     pintarCurva({svg:"svgD", chart:"chartD", tip:"tipD"}, d.filas, "tir", d.fit, "TIR USD",
-      f => f.tipo === "LELINK" ? "var(--accent)" : "var(--boncap)",
-      f => `<b>${esc(f.t)}</b> · ${f.tipo}${f.manual ? " · manual" : ""}<br>TIR USD ${fmt(f.tir)}% · TEM ${fmt(f.tem)}%<br>Precio $${fmt(f.p,3)} · USD ${fmt(f.pusd,3)}${f.tcbe ? `<br>Breakeven $${fmt(f.tcbe,2)} (${fmt(f.dev)}%)` : ""}`);
+      f => f.dual ? "var(--manual)" : f.tipo === "LELINK" ? "var(--accent)" : "var(--boncap)",
+      f => `<b>${esc(f.t)}</b> · ${f.tipo}${f.manual ? " · manual" : ""}<br>TIR USD ${fmt(f.tir)}%${f.dual ? " (pata dólar, piso)" : ""} · TEM ${fmt(f.tem)}%<br>Precio $${fmt(f.p,3)} · USD ${fmt(f.pusd,3)}${f.tcbe ? `<br>Breakeven $${fmt(f.tcbe,2)} (${fmt(f.dev)}%)` : ""}${f.tcInd ? `<br>Paga la pata dólar si el A3500 supera $${fmt(f.tcInd,2)} (${f.devInd != null ? (f.devInd > 0 ? "+" : "") + fmt(f.devInd) + "% vs hoy" : ""})` : ""}${f.ganaPiso ? "<br>La pata TAMAR sola ya rinde lo de la Lecap" : ""}${f.dual && f.vsc != null ? `<br>vs curva DL ${fPb(f.vsc)} pb: lo que resignás por el piso TAMAR` : ""}`);
     pintarTabla("dl", d.filas); notaTabla("dl", d.filas);
   } else if (S.prefs.tab === "tamar"){
     const d = S.datos.tamar;
@@ -1692,7 +1823,7 @@ function mostrarTab(tab){
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
   document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tab);
   if (URL_RV[tab]){ render(); if (!S.rv[tab]) cargarRV(tab).then(render); return; }
-  if (tab === "top"){ render(); return; }
+  if (tab === "top" || tab === "norm"){ render(); return; }
   pintarEditor(tab); render();
 }
 function pintarControles(){
@@ -1771,6 +1902,10 @@ document.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click
   const tab = b.dataset.clear, lista = (S.datos[tab]?.filas || []).map(f => f.t).concat(S[tab].map(i => i.t));
   lista.forEach(t => delete S.manual[t]); render();
 }));
+$("normK").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ S.prefs.normK = b.dataset.v; guardar(); render(); } });
+for (const id of ["nInf1", "nInf2", "nInf3"]) $(id).addEventListener("input", e => { S.prefs[id] = parseNum(e.target.value); guardar(); render(); });
+for (const [id, fam] of [["nfFija", "fija"], ["nfCer", "cer"], ["nfTamar", "tamar"], ["nfDual", "dual"]]) $(id).addEventListener("change", e => { S.prefs.normFam = {...(S.prefs.normFam || {}), [fam]: e.target.checked}; guardar(); render(); });
+$("tblN").addEventListener("click", e => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k, s = S.sort.norm; S.sort.norm = {k, dir: s.k === k ? -s.dir : (["t", "fam", "pata", "dias", "dm", "v"].includes(k) ? 1 : -1)}; render(); });
 $("topFam").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ S.prefs.topFam = b.dataset.v; guardar(); render(); } });
 $("topN").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ S.prefs.topN = +b.dataset.v; guardar(); render(); } });
 for (const k of ["alSalto", "alCierre", "alDias"]) $(k).addEventListener("change", e => { S.prefs[k] = parseNum(e.target.value); guardar(); render(); });
@@ -1832,7 +1967,7 @@ let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTime
   }
   guardar(); cargarAlertas();
   const h = (location.hash || "").slice(1);
-  const TABS = ["lecaps", "cer", "tamar", "dl", "top", "cedears", "acciones"];
+  const TABS = ["lecaps", "cer", "tamar", "dl", "norm", "top", "cedears", "acciones"];
   if (TABS.includes(h)) S.prefs.tab = h;
   if (!TABS.includes(S.prefs.tab)) S.prefs.tab = "lecaps";
   pintarControles(); mostrarTab(S.prefs.tab);
