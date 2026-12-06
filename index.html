@@ -136,6 +136,10 @@ td.dim{color:var(--muted)}
 .pill.up{background:var(--pos-bg)} .pill.down{background:var(--neg-bg)} .pill.flat{color:var(--muted)}
 .tag{font-family:var(--f-body);font-size:.72rem;font-weight:600;letter-spacing:.06em;padding:2px 7px;border-radius:4px;border:1px solid currentColor}
 .tag.lecap,.tag.boncer,.tag.lelink{color:var(--accent)} .tag.bonte{color:var(--boncap)} .tag.boncap,.tag.dual{color:var(--boncap)} .tag.lecer,.tag.tamar{color:var(--pos)} .tag.cupon{color:var(--manual)}
+.tag.fija{color:var(--pos);background:var(--pos-bg)}
+tr.fija td{background:color-mix(in srgb,var(--pos) 7%,transparent)}
+.banner.fijo{border-color:var(--pos);background:var(--pos-bg)}
+.banner.fijo .btn{margin-left:6px}
 
 /* Precio editable */
 td.pcell{padding:3px 6px}
@@ -185,14 +189,20 @@ details.editor[open] summary{margin-bottom:12px}
 @keyframes cinta{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.cinta{overflow-x:auto}.cinta-track{animation:none}}
 
-/* Simulador */
-.simout{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.simout .tile{border-left:0;box-shadow:inset 1px 0 0 var(--line),inset 0 1px 0 var(--line)}
-.simout .tile .val{font-size:1.2rem}
-.simout .tile .sub{white-space:normal}
-.simout .hero{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:baseline;padding:18px 16px;background:var(--surface-2)}
-.simout .hero .big{font-family:var(--f-mono);font-size:clamp(1.6rem,4vw,2.3rem);font-weight:600;line-height:1.1}
-.simout .hero .lbl{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+/* Top */
+.topgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.topgrid .wide{grid-column:1 / -1}
+.topgrid td.rk{color:var(--muted);text-align:left;width:1%}
+.topgrid a.tka{color:inherit;text-decoration:none;border-bottom:1px dotted var(--muted)}
+.topgrid a.tka:hover{color:var(--accent);border-color:var(--accent)}
+.tag.f-lecaps{color:var(--accent)} .tag.f-cer{color:var(--pos)} .tag.f-tamar{color:var(--boncap)} .tag.f-dl{color:var(--manual)}
+.barra{display:inline-block;height:6px;border-radius:3px;background:var(--accent);vertical-align:middle;margin-left:8px;opacity:.7}
+
+/* Alertas */
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(430px,calc(100vw - 32px))}
+.toast{background:var(--ink);color:var(--bg);padding:10px 34px 10px 12px;border-radius:8px;font-size:.85rem;line-height:1.4;position:relative;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.25);border-left:4px solid #e0a00b}
+.toast .x{position:absolute;top:4px;right:6px;border:0;background:none;color:inherit;font-size:1.15rem;cursor:pointer;line-height:1}
+.alerta{color:#e0a00b;font-size:.85rem;margin-left:4px}
 
 /* Mapa de calor */
 .heat{position:relative;width:100%;height:420px;border-radius:8px;overflow:hidden;background:var(--surface-2);margin-bottom:14px}
@@ -250,6 +260,10 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
         <button type="button" data-v="Fecha">Fecha</button>
       </div>
     </div>
+    <label class="ctl" id="ctlCi" hidden>
+      <span>Precios CI · proxy IOL</span>
+      <input type="url" id="inCi" placeholder="https://iol.tuusuario.workers.dev" style="width:250px" autocomplete="off">
+    </label>
     <div class="ctl" id="ctlFecha" hidden>
       <span>Fecha</span>
       <input type="date" id="inFecha">
@@ -277,12 +291,11 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
   <section class="tape" id="tape" aria-label="Indicadores"></section>
 
   <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-tab="lecaps" aria-selected="true">Lecaps</button>
+    <button role="tab" data-tab="lecaps" aria-selected="true">Tasa fija</button>
     <button role="tab" data-tab="cer" aria-selected="false">CER</button>
     <button role="tab" data-tab="tamar" aria-selected="false">TAMAR</button>
     <button role="tab" data-tab="dl" aria-selected="false">Dólar linked</button>
-    <button role="tab" data-tab="be" aria-selected="false">Breakevens</button>
-    <button role="tab" data-tab="sim" aria-selected="false">Simulador</button>
+    <button role="tab" data-tab="top" aria-selected="false">Top</button>
     <button role="tab" data-tab="cedears" aria-selected="false">CEDEARs</button>
     <button role="tab" data-tab="acciones" aria-selected="false">Acciones</button>
   </nav>
@@ -293,11 +306,11 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
       <h2>Curva tasa fija</h2>
       <p class="hint">TNA contra duration modificada, con ajuste logarítmico.</p>
       <div class="chart" id="chartL"><svg id="svgL" role="img" aria-label="Curva de Lecaps"></svg><div class="tip" id="tipL" hidden></div></div>
-      <div class="legend"><span><i style="background:var(--accent)"></i>LECAP</span><span><i style="background:var(--boncap)"></i>BONCAP</span><span><i class="line"></i>Curva ajustada</span></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>LECAP</span><span><i style="background:var(--boncap)"></i>BONCAP</span><span><i style="background:var(--pos)"></i>CER / TAMAR ya fijos</span><span><i class="line"></i>Curva ajustada</span></div>
     </div>
     <div class="card">
       <div class="cardhead">
-        <div><h2>Lecaps &amp; Boncaps</h2>
+        <div><h2>Lecaps, Boncaps e indexados ya fijos</h2>
         <p class="hint">Escribí un precio en la columna Precio y las tasas se recalculan al instante. ↺ vuelve al precio en vivo.</p></div>
         <button type="button" class="btn sm" data-clear="lecaps">Volver todo a precios en vivo</button>
       </div>
@@ -320,6 +333,7 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
 
   <!-- CER -->
   <section class="panel" data-panel="cer" hidden>
+    <div class="banner fijo" id="fijosC" hidden></div>
     <div class="card">
       <h2>CER aplicable</h2>
       <p class="hint">El CER de 10 días hábiles antes de la liquidación. Viene del BCRA; si no carga, escribilo a mano.</p>
@@ -361,6 +375,7 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
 
   <!-- TAMAR -->
   <section class="panel" data-panel="tamar" hidden>
+    <div class="banner fijo" id="fijosT" hidden></div>
     <div class="card">
       <h2>TAMAR proyectada</h2>
       <p class="hint">La tira pasada sale del BCRA (TAMAR bancos privados). Los días que faltan se completan con la TAMAR proyectada: por defecto el promedio de las últimas 5 ruedas, como Greenfield.</p>
@@ -402,57 +417,40 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
     </div>
   </section>
 
-  <!-- SIMULADOR -->
-  <section class="panel" data-panel="sim" hidden>
+  <!-- TOP -->
+  <section class="panel" data-panel="top" hidden>
     <div class="card">
-      <h2>Simulador de inversión</h2>
-      <p class="hint">Elegí un bono y un monto: te dice cuántos VN comprás, cuánto cobrás al vencimiento y cuánto ganás, comparado con la tasa fija al mismo plazo.</p>
-      <div class="rvbar">
-        <div class="ctl"><span>Familia</span><div class="seg" id="simFam"><button type="button" data-v="lecaps">Tasa fija</button><button type="button" data-v="cer">CER</button><button type="button" data-v="tamar">TAMAR</button><button type="button" data-v="dl">Dólar linked</button></div></div>
-        <label class="ctl"><span>Bono</span><select id="simT"></select></label>
-        <label class="ctl"><span>Monto a invertir $</span><input type="text" inputmode="decimal" id="simMonto" style="width:160px"></label>
-        <label class="ctl"><span>Precio</span><input type="text" inputmode="decimal" id="simPrecio" style="width:120px" placeholder="en vivo"></label>
-        <label class="ctl"><span>Comisión + derechos %</span><input type="text" inputmode="decimal" id="simCom" style="width:110px" placeholder="0"></label>
-      </div>
-      <div class="rvbar" id="simEsc"></div>
-      <div class="simout" id="simOut"></div>
-      <p class="note" id="simNota" style="margin-top:10px"></p>
-    </div>
-  </section>
-
-  <!-- BREAKEVENS -->
-  <section class="panel" data-panel="be" hidden>
-    <div class="card">
-      <h2>Tu escenario</h2>
-      <p class="hint">Escribí lo que esperás y cada tabla te dice si conviene la tasa fija o el instrumento indexado, plazo por plazo. Si lo dejás vacío, solo ves lo que descuenta el mercado.</p>
-      <div class="cerbox">
-        <label class="ctl"><span>Inflación mensual esperada %</span><input type="text" inputmode="decimal" id="expInf" placeholder="ej. 2,0" style="width:150px"></label>
-        <label class="ctl"><span>TAMAR esperada (TNA %)</span><input type="text" inputmode="decimal" id="expTam" placeholder="ej. 24" style="width:150px"></label>
-        <label class="ctl"><span>Devaluación mensual esperada %</span><input type="text" inputmode="decimal" id="expDev" placeholder="ej. 1,5" style="width:150px"></label>
+      <h2>Top del día</h2>
+      <p class="hint">Rankings de todos los bonos en pesos: tasa fija, CER, TAMAR y dólar linked. Tocá un ticker para ir a su solapa.</p>
+      <div class="rvbar" style="margin-bottom:0">
+        <div class="ctl"><span>Familia</span><div class="seg" id="topFam"><button type="button" data-v="todos">Todos</button><button type="button" data-v="lecaps">Tasa fija</button><button type="button" data-v="cer">CER</button><button type="button" data-v="tamar">TAMAR</button><button type="button" data-v="dl">Dólar linked</button></div></div>
+        <div class="ctl"><span>Mostrar</span><div class="seg" id="topN"><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20">20</button></div></div>
+        <label class="toggle"><input type="checkbox" id="topOp"> Solo operados hoy</label>
       </div>
     </div>
-    <div class="card">
-      <h2>Qué descuenta el mercado</h2>
-      <p class="hint">Todo en % mensual por plazo. La línea es la TEM de la curva de tasa fija; los puntos, la inflación, la TAMAR y la devaluación que empatan con ella al mismo vencimiento.</p>
-      <div class="chart" id="chartB"><svg id="svgB" role="img" aria-label="Breakevens por plazo"></svg><div class="tip" id="tipB" hidden></div></div>
-      <div class="legend"><span><i class="line" style="border-top-style:solid;border-color:var(--ink)"></i>Tasa fija (TEM)</span><span><i style="background:var(--pos)"></i>Inflación breakeven</span><span><i style="background:var(--accent)"></i>TAMAR implícita (TEM)</span><span><i style="background:var(--boncap)"></i>Devaluación implícita</span><span id="legEsc"></span></div>
+    <div class="topgrid">
+      <div class="card wide">
+        <div class="cardhead"><div><h2>Alertas de precio</h2>
+          <p class="hint">Avisa cuando un bono se mueve en tasa más de lo normal: entre dos consultas seguidas (un print fuera de lugar) o contra el cierre anterior (una vez por día por bono). Solo con la rueda abierta. «pocas ops» = menos de 5 operaciones en el día: puede ser un print suelto.</p></div>
+          <button type="button" class="btn sm danger" id="alBorrar">Borrar alertas</button></div>
+        <div class="rvbar">
+          <label class="ctl"><span>Salto entre consultas ≥ pb</span><input type="text" inputmode="decimal" id="alSalto" style="width:110px"></label>
+          <label class="ctl"><span>Contra el cierre ≥ pb</span><input type="text" inputmode="decimal" id="alCierre" style="width:110px"></label>
+          <label class="ctl"><span>Solo bonos a más de (días)</span><input type="text" inputmode="decimal" id="alDias" style="width:110px"></label>
+          <label class="toggle"><input type="checkbox" id="alToast"> Avisos emergentes</label>
+        </div>
+        <div class="tscroll"><table id="topAlertas"></table></div>
+      </div>
+      <div class="card wide"><h2>Más operados</h2><p class="hint">Monto en pesos ≈ volumen nominal × precio / 100.</p><div class="tscroll"><table id="topVol"></table></div></div>
+      <div class="card"><h2>Mayores subas de precio</h2><p class="hint">Variación % contra el cierre anterior.</p><div class="tscroll"><table id="topSube"></table></div></div>
+      <div class="card"><h2>Mayores bajas de precio</h2><p class="hint">Variación % contra el cierre anterior.</p><div class="tscroll"><table id="topBaja"></table></div></div>
+      <div class="card"><h2>Más comprimieron tasa</h2><p class="hint">Δ de la tasa clave en pb, a precio de hoy vs cierre anterior, con el mismo CER/TAMAR/TC.</p><div class="tscroll"><table id="topComp"></table></div></div>
+      <div class="card"><h2>Más subieron tasa</h2><p class="hint">Δ de la tasa clave en pb, a precio de hoy vs cierre anterior.</p><div class="tscroll"><table id="topDesc"></table></div></div>
+      <div class="card"><h2>Baratos vs curva</h2><p class="hint">Rinden por encima de la curva ajustada de su familia: candidatos para entrar en un switch.</p><div class="tscroll"><table id="topBarato"></table></div></div>
+      <div class="card"><h2>Caros vs curva</h2><p class="hint">Rinden por debajo de su curva: candidatos para salir en un switch.</p><div class="tscroll"><table id="topCaro"></table></div></div>
+      <div class="card wide"><h2>Spread bid/offer más anchos</h2><p class="hint">Diferencia de tasa entre la punta compradora y la vendedora, en pb. Más ancho = menos líquido o punta desarmada.</p><div class="tscroll"><table id="topSpread"></table></div></div>
     </div>
-    <div class="card">
-      <h2>Inflación breakeven</h2>
-      <p class="hint">La inflación que iguala un bono CER con la tasa fija al mismo plazo: (1 + TEA fija) / (1 + TIR real) − 1. Si esperás más inflación que esta, conviene CER.</p>
-      <div class="tscroll"><table id="tblBI"><thead></thead><tbody></tbody></table></div>
-    </div>
-    <div class="card">
-      <h2>TAMAR implícita</h2>
-      <p class="hint">La TAMAR (constante desde hoy) que hace que el bono TAMAR rinda lo mismo que la tasa fija al mismo plazo, con la tira pasada real del BCRA. Si esperás una TAMAR más alta, conviene TAMAR.</p>
-      <div class="tscroll"><table id="tblBT"><thead></thead><tbody></tbody></table></div>
-    </div>
-    <div class="card">
-      <h2>Devaluación implícita</h2>
-      <p class="hint">Cuánto tiene que subir el dólar para que el dollar linked empate con la tasa fija. Si esperás más devaluación, conviene dollar linked.</p>
-      <div class="tscroll"><table id="tblBD"><thead></thead><tbody></tbody></table></div>
-      <p class="note" id="notaB" style="margin-top:10px"></p>
-    </div>
+    <p class="note" id="notaTop"></p>
   </section>
 
   <!-- DÓLAR LINKED -->
@@ -531,6 +529,8 @@ td.flashc.fu{animation-name:flashU} td.flashc.fd{animation-name:flashD}
       <p class="note" id="notaAc" style="margin-top:10px"></p>
     </div>
   </section>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <p class="note">Precios: data912 · CER, TAMAR y A3500: BCRA · Mayorista en vivo: DolarApi · Feriados: ArgentinaDatos · Tasas en base actual/365 · Horario Argentina. Herramienta de cálculo; no es recomendación de inversión.</p>
 </div>
@@ -621,7 +621,7 @@ const S = {
   cer: store.get("cb-cer-v4", null) || CER_DEFAULT.map(x => ({...x})),
   tamar: store.get("cb-tamar-v2", null) || TAMAR_DEFAULT.map(x => ({...x})),
   dl: store.get("cb-dl-v1", null) || DL_DEFAULT.map(x => ({...x})),
-  prefs: Object.assign({modo:"T+1", fecha:null, fuente:"c", tab:"lecaps", tema:null, tamProy:"p5", tcFuente:"vivo", cinta:true, expInf:null, expTam:null, expDev:null, simFam:"lecaps", simT:null, simMonto:1000000, simCom:null, simInf:null, simDev:null, simTam:null}, store.get("cb-prefs", {})),
+  prefs: Object.assign({modo:"T+1", fecha:null, fuente:"c", tab:"lecaps", tema:null, tamProy:"p5", tcFuente:"vivo", cinta:true, topFam:"todos", topN:10, topOp:true, alSalto:30, alCierre:100, alDias:30, alToast:true, ciUrl:""}, store.get("cb-prefs", {})),
   manual: {},            // precios escritos a mano: {ticker: precio}
   precios: {}, prev: {}, movidos: new Set(), ultMov: null,
   feriados: new Set(FERIADOS_RESPALDO),
@@ -634,6 +634,7 @@ const S = {
   estado: "cargando", hora: null,
   sort: {lecaps:{k:"dias", dir:1}, cer:{k:"dias", dir:1}, tamar:{k:"dias", dir:1}, dl:{k:"dias", dir:1}, cedears:{k:"t", dir:1}, acciones:{k:"t", dir:1}},
   timer: null, datos: {},
+  alertas: [], alertaDia: new Set(), snap: null,
 };
 const guardar = () => { store.set("cb-prefs", S.prefs); store.set("cb-lecaps", S.lecaps); store.set("cb-cer-v4", S.cer); store.set("cb-tamar-v2", S.tamar); store.set("cb-dl-v1", S.dl); };
 
@@ -691,6 +692,7 @@ function liquidacion(){
   return habil(hoy, 1);
 }
 function precioDe(t){
+  if (S.ov){ const p = S.ov[t]; return {p: p > 0 ? p : null, manual: false}; }   // recálculo con otro set de precios (solapa Top)
   if (S.manual[t] > 0) return {p: S.manual[t], manual: true};
   const q = S.precios[t], p = q ? +q[S.prefs.fuente] : NaN;
   return {p: p > 0 ? p : null, manual: false};
@@ -722,6 +724,15 @@ function calcLecaps(liq){
     const {p, manual} = precioDe(i.t), q = S.precios[i.t];
     const f = {t:i.t, tipo:tipoDe(i.t), p, manual, vivo: vivoDe(i.t), var: q ? q.pct_change : null, dias, vf, v:i.v};
     if (p && vf){ const m = tasas(vf / p, dias); Object.assign(f, {tna:m.tna*100, tem:m.tem*100, tea:m.tea*100, dm:m.dm}); }
+    filas.push(f);
+  }
+  // CER / TAMAR / duales con el pago final ya definido: se calculan igual que una Lecap
+  for (const [t, x] of S.fijos || []){
+    if (S.lecaps.some(i => i.t === t)) continue;
+    const dias = dn(x.v) - dn(liq); if (dias <= 0) continue;
+    const {p, manual} = precioDe(t), q = S.precios[t];
+    const f = {t, tipo: x.tipo, p, manual, vivo: vivoDe(t), var: q ? q.pct_change : null, dias, vf: x.vf, v: x.v, fijo: x};
+    if (p){ const m = tasas(x.vf / p, dias); Object.assign(f, {tna:m.tna*100, tem:m.tem*100, tea:m.tea*100, dm:m.dm}); }
     filas.push(f);
   }
   filas.sort((a,b) => a.dias - b.dias);
@@ -759,7 +770,7 @@ function calcCer(liq){
   const cerHoy = S.cerManual > 0 ? S.cerManual : auto ? auto.v : null;
   const filas = [];
   for (const i of S.cer){
-    if (!i.t || !i.v || !i.e) continue;
+    if (!i.t || !i.v || !i.e || S.fijos?.has(i.t)) continue;      // los ya fijos van a la solapa Tasa fija
     const dias = dn(i.v) - dn(liq); if (dias <= 0) continue;
     const baseAuto = cerEn(habilAtras(i.e, 10));
     const base = i.cb > 0 ? +i.cb : baseAuto ? baseAuto.v : null;
@@ -807,7 +818,7 @@ function calcTamar(liq){
   const proy = S.tamManual > 0 ? S.tamManual : S.prefs.tamProy === "ult" ? (ult ? ult.v : null) : p5;
   const filas = [];
   for (const i of S.tamar){
-    if (!i.t || !i.v || !i.e) continue;
+    if (!i.t || !i.v || !i.e || S.fijos?.has(i.t)) continue;      // los ya fijos van a la solapa Tasa fija
     const dias = dn(i.v) - dn(liq); if (dias <= 0) continue;
     const {p, manual} = precioDe(i.t), q = S.precios[i.t], mg = +i.mg || 0;
     const f = {t:i.t, tipo: tipoTamar(i.t), p, manual, vivo: vivoDe(i.t), var: q ? q.pct_change : null, dias, v:i.v, mg};
@@ -837,60 +848,50 @@ function calcTamar(liq){
   return {filas, fit: ponerVsCurva(filas, "tir"), ult, proy, p5};
 }
 
+// ---------- Indexados que ya son tasa fija ----------
+// CER: el pago usa el CER de vto − 10 hábiles; si ya está publicado, el pago en pesos está definido.
+// TAMAR: el promedio corre hasta vto − 10 hábiles; si la tira ya cerró, el pago está definido.
+// Duales CER/TAMAR: fijos recién cuando las dos patas están cerradas (paga la mayor).
+function cerBase(i){ if (+i.cb > 0) return +i.cb; const b = i.e ? cerEn(habilAtras(i.e, 10)) : null; return b ? b.v : null; }
+function cerFinal(i){
+  const fecha = habilAtras(i.v, 10), v = S.cerSerie.get(fecha), base = cerBase(i);
+  return v != null && base ? {fecha, cer: v, base, vf: 100 * v / base} : null;
+}
+function tamarFinal(i){
+  const ult = ultimaTamar(), fecha = habilAtras(i.v, 10);
+  if (!ult || fecha > ult.fecha) return null;
+  const {n1, s1, n2} = tiraTamar(i); if (!n1 || n2) return null;
+  const prom = s1 / n1, mg = +i.mg || 0;
+  return {fecha, prom, mg, vf: 100 * Math.pow(1 + temTamar(prom + mg), dias30360(i.e, i.v) / 30)};
+}
+function calcFijos(){
+  const out = new Map(), tks = new Set([...S.cer, ...S.tamar].map(i => i.t).filter(Boolean));
+  for (const t of tks){
+    if (CUPONES[t] || t.startsWith("TMV")) continue;              // TX28 (cupones) y TMVE8 (pata dólar) no se fijan así
+    const c = S.cer.find(i => i.t === t && i.e && i.v), m = S.tamar.find(i => i.t === t && i.e && i.v);
+    let x = null;
+    if (t.startsWith("TXM")){
+      const a = c && cerFinal(c), b = m && tamarFinal(m);
+      if (a && b) x = {tipo: "DUAL FIJO", vf: Math.max(a.vf, b.vf), cer: a, tam: b, pata: a.vf >= b.vf ? "CER" : "TAMAR", v: c.v};
+    } else if (c){
+      const a = cerFinal(c); if (a) x = {tipo: "CER FIJO", vf: a.vf, cer: a, v: c.v};
+    } else if (m){
+      const b = tamarFinal(m); if (b) x = {tipo: "TAMAR FIJO", vf: b.vf, tam: b, v: m.v};
+    }
+    if (x) out.set(t, {t, ...x});
+  }
+  return out;
+}
+function detalleFijo(x){
+  const c = x.cer ? `CER final ${fmt(x.cer.cer, 4)} (${fFecha(x.cer.fecha)}) / base ${fmt(x.cer.base, 4)}` : "";
+  const m = x.tam ? `TAMAR prom. ${fmt(x.tam.prom)}% + ${fmt(x.tam.mg)}% (tira cerrada al ${fFecha(x.tam.fecha)})` : "";
+  if (x.tipo === "DUAL FIJO") return `paga la pata ${x.pata}: CER ${fmt(x.cer.vf, 4)} vs TAMAR ${fmt(x.tam.vf, 4)}`;
+  return c || m;
+}
+
 function ultimoDe(serie, hasta){
   let f = null; for (const k of serie.keys()) if ((!hasta || k <= hasta) && (!f || k > f)) f = k;
   return f ? {fecha: f, v: serie.get(f)} : null;
-}
-// Curva de tasa fija al plazo: interpola la TEA de Lecaps/Boncaps; marca si hay un bono con el mismo vencimiento
-function fijaA(dias, venc){
-  const fs = (S.datos.lecaps?.filas || []).filter(f => razonable(f, "tna")).sort((a,b) => a.dias - b.dias);
-  if (!fs.length) return null;
-  const par = fs.find(f => f.v === venc);
-  if (par) return {tea: par.tea / 100, par: par.t};
-  const max = fs[fs.length - 1].dias;
-  if (dias > max * 1.25 + 15) return {fuera: true};             // muy lejos de la curva: no extrapolo
-  const tea = teaLecapA(dias);
-  return tea == null ? null : {tea, extrap: dias > max || dias < fs[0].dias};
-}
-function calcBE(liq){
-  const d = S.datos, inf = [], tam = [], dev = [];
-  const temDe = tea => (Math.pow(1 + tea, 1/12) - 1) * 100;
-  for (const f of d.cer?.filas || []){
-    if (f.tipo === "CUPÓN" || !razonable(f, "tir")) continue;
-    const fx = fijaA(f.dias, f.v); if (!fx) continue;
-    const r = {t:f.t, tipo:f.tipo, v:f.v, dias:f.dias, tir:f.tir, fx};
-    if (!fx.fuera){ r.fija = fx.tea * 100; r.anual = ((1 + fx.tea) / (1 + f.tir/100) - 1) * 100; r.mens = (Math.pow((1 + fx.tea) / (1 + f.tir/100), 1/12) - 1) * 100; }
-    inf.push(r);
-  }
-  for (const f of d.tamar?.filas || []){
-    if (!(f.p > 0) || !f.vf) continue;
-    const fx = fijaA(f.dias, f.v); if (!fx) continue;
-    const i = S.tamar.find(x => x.t === f.t); if (!i) continue;
-    const r = {t:f.t, tipo:f.tipo, v:f.v, dias:f.dias, tir:f.tir, fx, actual: d.tamar.proy};
-    if (!fx.fuera){
-      r.fija = fx.tea * 100;
-      // VF que hace falta para rendir la tasa fija → promedio de TAMAR → TAMAR constante a proyectar
-      const vfObj = f.p * Math.pow(1 + fx.tea, f.dias / 365), meses = dias30360(i.e, i.v) / 30;
-      const tem = Math.pow(vfObj / 100, 1 / meses) - 1, anual = Math.pow(1 + tem, 12);
-      const promObj = (Math.pow(anual, 32/365) - 1) * 365/32 * 100 - (+i.mg || 0);
-      const {n1, s1, n2} = tiraTamar(i);
-      if (n2 > 0){ r.be = (promObj * (n1 + n2) - s1) / n2; r.beTem = temTamar(r.be) * 100; r.vsAct = r.actual != null ? (r.be - r.actual) * 100 : null; }
-    }
-    tam.push(r);
-  }
-  for (const f of d.dl?.filas || []){
-    if (!razonable(f, "tir") || !d.dl.tc) continue;
-    const fx = fijaA(f.dias, f.v); if (!fx) continue;
-    const r = {t:f.t, tipo:f.tipo, v:f.v, dias:f.dias, tir:f.tir, fx};
-    if (!fx.fuera){
-      r.fija = fx.tea * 100;
-      const tcbe = (f.p / 100) * Math.pow(1 + fx.tea, f.dias / 365);
-      r.tcbe = tcbe; r.total = (tcbe / d.dl.tc - 1) * 100; r.mens = (Math.pow(tcbe / d.dl.tc, 30 / f.dias) - 1) * 100;
-    }
-    dev.push(r);
-  }
-  const curva = (d.lecaps?.filas || []).filter(f => razonable(f, "tna")).map(f => ({dias: f.dias, tem: f.tem, t: f.t})).sort((a,b) => a.dias - b.dias);
-  return {inf, tam, dev, curva, temDe};
 }
 function teaLecapA(dias){                     // TEA de la curva Lecap interpolada al plazo
   const pts = (S.datos.lecaps?.filas || []).filter(f => razonable(f, "tna")).map(f => [f.dias, f.tea / 100]).sort((a,b) => a[0]-b[0]);
@@ -927,6 +928,91 @@ function calcDl(liq){
   return {filas, fit: ponerVsCurva(filas, "tir"), ult, tc, fuenteTc};
 }
 
+// ---------- Top: rankings de todas las familias ----------
+const FAM_TOP = {lecaps: ["Tasa fija", "tna", "TNA"], cer: ["CER", "tir", "TIR real"], tamar: ["TAMAR", "tir", "TIR"], dl: ["Dólar linked", "tir", "TIR USD"]};
+function calcCon(liq, ov){                     // corre todas las familias con un set de precios dado (sin precios manuales)
+  S.ov = ov;
+  try { return {cer: calcCer(liq), tamar: calcTamar(liq), lecaps: calcLecaps(liq), dl: calcDl(liq)}; }
+  finally { S.ov = null; }
+}
+function calcTop(liq){
+  const ov = {hoy: {}, prev: {}, bid: {}, ask: {}};
+  for (const [t, q] of Object.entries(S.precios)){
+    const c = +q.c, pc = q.pct_change != null ? +q.pct_change : NaN;
+    if (c > 0){ ov.hoy[t] = c; if (isFinite(pc) && pc > -99) ov.prev[t] = c / (1 + pc / 100); }   // cierre anterior implícito
+    if (+q.px_bid > 0) ov.bid[t] = +q.px_bid;
+    if (+q.px_ask > 0) ov.ask[t] = +q.px_ask;
+  }
+  const R = Object.fromEntries(Object.entries(ov).map(([k, o]) => [k, calcCon(liq, o)]));
+  const filas = [], vistos = new Set();
+  for (const [fam, [nom, k, lab]] of Object.entries(FAM_TOP)){
+    const idx = w => new Map(R[w][fam].filas.map(x => [x.t, x]));
+    const pv = idx("prev"), bi = idx("bid"), as = idx("ask");
+    for (const x of R.hoy[fam].filas){
+      const q = S.precios[x.t]; if (!q || vistos.has(x.t)) continue;   // duales: una sola vez (en su primera familia)
+      vistos.add(x.t);
+      const r = {t: x.t, fam, famN: nom, lab, tipo: x.tipo, p: x.p, var: q.pct_change != null ? +q.pct_change : null,
+        vn: +q.v || 0, ops: +q.q_op || 0, bid: +q.px_bid || null, ask: +q.px_ask || null,
+        tasa: razonable(x, k) ? x[k] : null, vsc: x.vsc ?? null};
+      r.monto = r.vn * (r.p || 0) / 100;
+      const xp = pv.get(x.t); if (r.tasa != null && xp && razonable(xp, k)) r.dbps = (r.tasa - xp[k]) * 100;
+      const xb = bi.get(x.t), xa = as.get(x.t);
+      if (xb && xa && razonable(xb, k) && razonable(xa, k) && r.ask >= r.bid) r.spread = (xb[k] - xa[k]) * 100;   // el bid (precio menor) rinde más
+      filas.push(r);
+    }
+  }
+  return filas;
+}
+
+// ---------- Alertas de precio ----------
+function tasasCon(liq, ov){
+  const R = calcCon(liq, ov), m = new Map();
+  for (const [fam, [nom, k, lab]] of Object.entries(FAM_TOP))
+    for (const x of R[fam].filas){ if (m.has(x.t) || !razonable(x, k)) continue; m.set(x.t, {fam, famN: nom, lab, tipo: x.tipo, p: x.p, tasa: x[k], dias: x.dias}); }
+  return m;
+}
+const guardarAlertas = () => store.set("cb-alertas", {fecha: hoyAR(), lista: S.alertas, dia: [...S.alertaDia]});
+function cargarAlertas(){
+  const a = store.get("cb-alertas", null);
+  if (a && a.fecha === hoyAR()){ S.alertas = a.lista || []; S.alertaDia = new Set(a.dia || []); }
+}
+function detectarAlertas(){
+  if (!mercadoAbierto()){ S.snap = null; return; }               // fuera de rueda la variación es la de la rueda anterior
+  const liq = liquidacion(), P = S.prefs, hoy = {}, prev = {};
+  for (const [t, q] of Object.entries(S.precios)){
+    const c = +q.c, pc = +q.pct_change;
+    if (c > 0){ hoy[t] = c; if (isFinite(pc) && pc > -99) prev[t] = c / (1 + pc / 100); }
+  }
+  const ahora = tasasCon(liq, hoy), cierre = tasasCon(liq, prev), nuevas = [];
+  const snap = S.snap, valido = snap && snap.liq === liq && Date.now() - snap.t < 5 * 60e3;   // solo contra una consulta reciente
+  for (const [t, x] of ahora){
+    if (x.dias < (P.alDias ?? 30)) continue;                       // en los muy cortos, centavos de precio son cientos de pb
+    const qo = S.precios[t]?.q_op, ops = qo != null ? +qo : null, base = {t, fam: x.fam, famN: x.famN, tipo: x.tipo, lab: x.lab, ops, p: x.p, hora: horaAR().slice(0, 5)};
+    const a = valido && snap.m.get(t);
+    if (a && a.p !== x.p){ const d = (x.tasa - a.tasa) * 100; if (P.alSalto > 0 && Math.abs(d) >= P.alSalto) nuevas.push({...base, clase: "salto", pAnt: a.p, d}); }
+    const c = cierre.get(t);
+    if (c && !S.alertaDia.has(t) && P.alCierre > 0){
+      const d = (x.tasa - c.tasa) * 100;
+      if (Math.abs(d) >= P.alCierre){ S.alertaDia.add(t); nuevas.push({...base, clase: "cierre", pAnt: c.p, d}); }
+    }
+  }
+  S.snap = {t: Date.now(), liq, m: ahora};
+  if (!nuevas.length) return;
+  S.alertas = [...nuevas.reverse(), ...S.alertas].slice(0, 100); guardarAlertas();
+  if (P.alToast) nuevas.slice(0, 4).forEach(toast);
+}
+function textoAlerta(a){
+  return `${a.clase === "salto" ? "saltó entre consultas" : "contra el cierre"}: ${fmt(a.pAnt, 3)} → ${fmt(a.p, 3)} · ${a.lab} ${fPb(a.d)} pb${a.ops != null && a.ops < 5 ? ` · pocas ops (${a.ops})` : ""}`;
+}
+function toast(a){
+  const box = $("toasts"), el = document.createElement("div");
+  el.className = "toast"; el.setAttribute("role", "status");
+  el.innerHTML = `<b>⚠ ${esc(a.t)}</b> ${esc(textoAlerta(a))}<button type="button" class="x" aria-label="Cerrar">×</button>`;
+  el.addEventListener("click", e => { if (!e.target.closest(".x")){ mostrarTab(a.fam); try { history.replaceState(null, "", "#" + a.fam); } catch {} } el.remove(); });
+  box.append(el); setTimeout(() => el.remove(), 25000);
+  while (box.children.length > 4) box.firstChild.remove();
+}
+
 // ---------- Datos remotos ----------
 async function getJSON(url, ms = 15000){
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
@@ -956,7 +1042,7 @@ async function cargarFeriados(){
 }
 async function serieBcra(id, fechas){
   const desde = iso(Math.min(dn(hoyAR()) - 40, ...fechas.map(dn)) - 25);
-  const hasta = iso(dn(hoyAR()) + 10);
+  const hasta = iso(dn(hoyAR()) + 40);                         // el CER se publica por adelantado (hasta el 15 del mes siguiente)
   let off = 0, total = Infinity; const serie = new Map();
   while (off < total && off < 6000){
     const j = await getJSON(URL_BCRA(id, desde, hasta, off), 12000);
@@ -990,8 +1076,21 @@ async function cargarTcVivo(){
 async function cargarTamar(){
   try { S.tamSerie = await serieBcra(44, S.tamar.filter(i => i.e).map(i => i.e)); S.tamOk = true; } catch { S.tamOk = false; }
 }
+// Precios CI (T0) desde el Worker de IOL: solo en modo CI y con la URL cargada
+const tickersBonos = () => [...new Set([...S.lecaps, ...S.cer, ...S.tamar, ...S.dl].map(i => i.t).filter(Boolean))];
+async function cargarCI(){
+  const url = (S.prefs.ciUrl || "").trim().replace(/\/+$/, "");
+  if (S.prefs.modo !== "CI" || !url){ S.ci = null; return; }
+  try {
+    const j = await getJSON(`${url}/ci?term=T0&symbols=${encodeURIComponent(tickersBonos().join(","))}`, 25000);
+    if (!j || j.ok === false || !Array.isArray(j.items)) throw new Error(j?.error || "formato");
+    const m = {};
+    for (const x of j.items) if (x && x.symbol && (x.c > 0 || x.px_bid > 0 || x.px_ask > 0)) m[x.symbol] = x;
+    S.ci = {ok: true, hora: horaAR().slice(0, 5), m, errores: j.errores || []};
+  } catch (e){ S.ci = {ok: false, err: e.message, m: {}}; }
+}
 async function cargarPrecios(){
-  const res = await Promise.allSettled(URLS_PRECIOS.map(u => getJSON(u)));
+  const [res] = await Promise.all([Promise.allSettled(URLS_PRECIOS.map(u => getJSON(u))), cargarCI()]);
   const ok = res.filter(r => r.status === "fulfilled" && Array.isArray(r.value));
   if (!ok.length){
     S.fallos = (S.fallos || 0) + 1;
@@ -1002,6 +1101,13 @@ async function cargarPrecios(){
   S.fallos = 0; S.errPrecios = null; S.hora = horaAR();
   const nuevos = {};
   ok.forEach(r => r.value.forEach(q => { if (q && q.symbol) nuevos[q.symbol] = q; }));
+  if (S.ci?.ok){                                                  // en modo CI pisa con el precio de contado inmediato
+    S.sinCi = [];
+    for (const t of tickersBonos()){
+      if (S.ci.m[t]) nuevos[t] = {...S.ci.m[t], symbol: t, _ci: true};
+      else if (nuevos[t]) S.sinCi.push(t);
+    }
+  } else S.sinCi = null;
   const f = S.prefs.fuente, todos = [...S.lecaps, ...S.cer, ...S.tamar, ...S.dl]; S.movidos = new Set(); S.movDir = {};
   for (const i of todos){
     const a = S.prev[i.t], b = nuevos[i.t] ? nuevos[i.t][f] : undefined;
@@ -1028,10 +1134,12 @@ async function cargarRV(tab){
   } catch { S.rvErr[tab] = true; }
 }
 async function refrescar(){
-  const tareas = [cargarPrecios()];
+  const t0 = S.cacheT, tareas = [cargarPrecios()];
   if (URL_RV[S.prefs.tab]) tareas.push(cargarRV(S.prefs.tab));
   if (Date.now() - S.tcVivoT > 30000) tareas.push(cargarTcVivo());   // el mayorista se consulta cada 30 s como mucho
-  await Promise.allSettled(tareas); render();
+  await Promise.allSettled(tareas);
+  if (S.estado === "ok" && S.cacheT !== t0) detectarAlertas();
+  render();
 }
 // Frecuencia: 10 s con la rueda abierta, 60 s con el mercado cerrado; si falla, espera cada vez más (hasta 2 min)
 function proximaEspera(){
@@ -1057,10 +1165,15 @@ function pintarEstado(){
   $("txtVivo").textContent = S.estado === "cargando" ? "Conectando…" :
     S.estado === "error" ? "Sin precios" :
     S.estado === "cache" ? `Precios guardados · ${S.cacheT ? fechaHora(S.cacheT) : ""}` :
-    `En vivo · ${S.hora}`;
+    `En vivo · ${S.hora}${S.ci?.ok ? " · CI IOL" : ""}`;
   const ab = mercadoAbierto();
   $("chipMercado").innerHTML = `Mercado <b class="${ab ? "up" : ""}">${ab ? "abierto" : "cerrado"}</b>`;
   const b = $("banner");
+  if (S.prefs.modo === "CI" && S.ci && !S.ci.ok && S.estado !== "error"){
+    b.hidden = false; b.classList.add("aviso");
+    b.textContent = `No pude leer los precios CI del proxy de IOL (${S.ci.err}). Estoy calculando con liquidación CI pero con precios 24 hs de data912.`;
+    return;
+  }
   b.hidden = !(S.estado === "error" || (S.estado === "cache" && S.errPrecios));
   b.classList.toggle("aviso", S.estado === "cache");
   b.textContent = S.estado === "cache"
@@ -1087,16 +1200,13 @@ function pintarTape(liq){
     const top = fs.length ? fs.reduce((a,f) => f.tem > a.tem ? f : a) : null;
     tiles([["Liquidación", fFecha(liq), modo], ["TEM promedio", prom != null ? fmt(prom)+"%" : "—", `${fs.length} con precio`],
       ["Mayor TEM", top ? fmt(top.tem)+"%" : "—", top ? top.t : ""], ...mejoresPeores(fs)]);
-  } else if (S.prefs.tab === "sim"){
-    const fam = {lecaps:"Tasa fija", cer:"CER", tamar:"TAMAR", dl:"Dólar linked"}[S.prefs.simFam];
-    tiles([["Liquidación", fFecha(liq), modo], ["Familia", fam, ""], ["Bono", S.prefs.simT || "—", ""],
-      ["Monto", S.prefs.simMonto ? "$" + fmt(S.prefs.simMonto, 0) : "—", ""], ["Comisión", fmt(S.prefs.simCom || 0) + "%", "sobre el precio"]]);
-  } else if (S.prefs.tab === "be"){
-    const b = S.datos.be, prom = arr => { const v = arr.filter(x => x != null && isFinite(x)); return v.length ? v.reduce((a,c) => a + c, 0) / v.length : null; };
-    const pi = prom(b.inf.map(r => r.mens)), pt = prom(b.tam.map(r => r.be)), pd = prom(b.dev.map(r => r.mens));
-    tiles([["Liquidación", fFecha(liq), modo], ["Inflación BE", pi != null ? fmt(pi) + "%" : "—", "mensual, promedio"],
-      ["TAMAR implícita", pt != null ? fmt(pt) + "%" : "—", "TNA, promedio"], ["Deval. implícita", pd != null ? fmt(pd) + "%" : "—", "mensual, promedio"],
-      ["TAMAR proyectada", S.datos.tamar?.proy != null ? fmt(S.datos.tamar.proy) + "%" : "—", S.prefs.tamProy === "ult" ? "última publicada" : "prom. 5 ruedas"]]);
+  } else if (S.prefs.tab === "top"){
+    const fs = filasTop(), monto = fs.reduce((a, r) => a + r.monto, 0), ops = fs.reduce((a, r) => a + r.ops, 0);
+    const lider = fs.filter(r => r.monto > 0).sort((a, b) => b.monto - a.monto)[0];
+    const sube = fs.filter(r => r.var > 0).length, baja = fs.filter(r => r.var < 0).length;
+    tiles([["Monto operado", monto ? "$" + fmt(monto / 1e6, 0) + " M" : "—", `${fs.filter(r => r.monto > 0).length} bonos con volumen`],
+      ["Operaciones", ops ? fmt(ops, 0) : "—", ""], ["Más operado", lider ? lider.t : "—", lider ? `$${fmt(lider.monto / 1e6, 1)} M · ${fmt(lider.monto / monto * 100, 0)}% del total` : ""],
+      ["Suben / bajan", `${sube} / ${baja}`, `${fs.length - sube - baja} sin cambio`], ...mejoresPeores(fs).slice(0, 1)]);
   } else if (URL_RV[S.prefs.tab]){
     const fs = (S.datos.rv || []).filter(f => f.var != null);
     const sube = fs.filter(f => f.var > 0).length, baja = fs.filter(f => f.var < 0).length;
@@ -1205,11 +1315,11 @@ const IDS = {
 function celdaInner(c, f){
   const x = f[c.k];
   switch (c.k){
-    case "t": return esc(f.t);
+    case "t": { const a = S.alertas.find(x => x.t === f.t); return esc(f.t) + (a ? `<span class="alerta" title="${esc(a.hora + " · " + textoAlerta(a))}">⚠</span>` : ""); }
     case "var": return x == null ? "–" : `<span class="pill ${signo(x)}">${flecha(x)} ${fmt(Math.abs(x))}</span>`;
     case "vsc": return x == null ? "–" : `<span class="pill ${Math.abs(x) < 5 ? "flat" : signo(x)}">${fPb(x)}</span>`;
     case "v": return fFecha(x);
-    case "tipo": return `<span class="tag ${({"CUPÓN":"cupon"})[x] || x.toLowerCase()}">${x}</span>`;
+    case "tipo": return `<span class="tag ${({"CUPÓN":"cupon", "CER FIJO":"fija", "TAMAR FIJO":"fija", "DUAL FIJO":"fija"})[x] || x.toLowerCase()}">${x}</span>`;
     case "dias": return String(x);
     default: return fmt(x, c.d ?? 2);
   }
@@ -1233,20 +1343,32 @@ function pintarTabla(tab, filas){
   }
   const fs = [...filas].sort((a,b) => { const x = a[k], y = b[k]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * dir; });
   tbl.tHead.innerHTML = "<tr>" + cols.map(c => `<th class="sort${c.l ? " l" : ""}" data-k="${c.k}">${c.h}${c.k === k ? `<span class="arr">${dir > 0 ? "↑" : "↓"}</span>` : ""}</th>`).join("") + "</tr>";
-  tbl.tBodies[0].innerHTML = fs.length ? fs.map(f => `<tr data-t="${esc(f.t)}">` + cols.map(c => c.k === "p" ? celdaPrecio(f, S.movidos.has(f.t) && !f.manual, S.movDir?.[f.t])
+  tbl.tBodies[0].innerHTML = fs.length ? fs.map(f => `<tr data-t="${esc(f.t)}"${f.fijo ? ` class="fija" title="${esc(detalleFijo(f.fijo))}"` : ""}>` + cols.map(c => c.k === "p" ? celdaPrecio(f, S.movidos.has(f.t) && !f.manual, S.movDir?.[f.t])
       : `<td data-k="${c.k}" class="${c.l ? "l " : ""}${c.k === "t" ? "tk" : c.strong ? "strong" : ""}">${celdaInner(c, f)}</td>`).join("") + "</tr>").join("")
     : `<tr><td class="l" colspan="${cols.length}">No hay instrumentos vigentes. Agregalos en «Editar instrumentos».</td></tr>`;
 }
 function notaTabla(tab, filas){
   const fu = {c:"último", px_bid:"compra (bid)", px_ask:"venta (ask)"}[S.prefs.fuente];
   const sin = filas.filter(f => f.p == null).map(f => f.t), man = filas.filter(f => f.manual).length;
-  let t = `Precio en vivo: ${fu}. Tasas actual/365.`;
+  let t = `Precio en vivo: ${fu}${S.ci?.ok ? `, contado inmediato de IOL (${S.ci.hora})` : S.prefs.modo === "CI" ? ", 24 hs de data912 (sin proxy de IOL los precios no son CI)" : ""}. Tasas actual/365.`;
+  const sinCi = (S.sinCi || []).filter(x => filas.some(f => f.t === x));
+  if (sinCi.length) t += ` Sin precio CI en IOL, con precio 24 hs: ${sinCi.join(", ")}.`;
   if (man) t += ` ${man} con precio manual (en violeta).`;
   if (sin.length) t += ` Sin precio: ${sin.join(", ")}.`;
+  if (tab === "lecaps" && filas.some(f => f.fijo)) t += " En verde: bonos CER, TAMAR o duales cuyo pago final ya está definido (CER de vto − 10 hábiles ya publicado, o tira de TAMAR cerrada). Se calculan como una Lecap con ese pago final y salen de sus solapas. Pasá el mouse por la fila para ver de dónde sale el pago.";
   if (tab === "cer") t += " Cupón cero: TIR real = (100 / (Precio / Coef. CER))^(365/días) − 1. TNA real con capitalización semestral: 2 × ((1 + TIR)^½ − 1). Duales: pata CER (capital × coef. CER). TX28: TIR del flujo real de cupones y amortizaciones.";
   if (tab === "dl") t += " Precio USD = precio en pesos / tipo de cambio (último mayorista operado o A3500, según lo elegido). TIR USD = (100 / precio USD)^(365/días) − 1; TNA simple. Dólar breakeven: el A3500 al vencimiento que te deja igual que la curva de Lecaps al mismo plazo (si el dólar termina arriba, gana el dollar linked). Deval. implícita: cuánto tiene que subir el A3500 desde hoy para llegar al breakeven.";
   if (tab === "tamar") t += " VT proy. = 100 × (1 + TEM)^(meses 30/360), con TEM = [(1 + (TAMAR prom. + margen) × 32/365)^(365/32)]^(1/12) − 1. TAMAR prom. = días conocidos del BCRA + días restantes con la TAMAR proyectada. TNA 32 d = TNA equivalente a un plazo fijo de 32 días, comparable con la TAMAR; Margen = TNA 32 d − TAMAR proyectada (lo que paga el bono por encima de la TAMAR a ese precio). Duales: solo la pata TAMAR. TMVE8: VN en dólares, la pata TAMAR corre sobre VN × A3500 de emisión.";
   $(IDS[tab].nota).textContent = t;
+}
+
+// Aviso en CER / TAMAR: qué bonos se fueron a la solapa Tasa fija
+function pintarFijos(id, lista, liq){
+  const fs = [...(S.fijos || new Map()).values()].filter(x => lista.some(i => i.t === x.t) && dn(x.v) > dn(liq));
+  const el = $(id); el.hidden = !fs.length; if (!fs.length) return;
+  el.innerHTML = `<b>${fs.length === 1 ? "Este bono ya es" : "Estos bonos ya son"} tasa fija</b> y se calcula${fs.length === 1 ? "" : "n"} en la solapa Tasa fija: `
+    + fs.map(x => `<b>${esc(x.t)}</b> (${esc(detalleFijo(x))} → pago final ${fmt(x.vf, 4)})`).join(" · ")
+    + `<button type="button" class="btn sm" data-goto="lecaps">Ver en Tasa fija</button>`;
 }
 
 // ---------- Render: CER aplicable ----------
@@ -1365,173 +1487,61 @@ function pintarHeat(tab, fs){
   }).join("");
 }
 
-// ---------- Simulador ----------
-let simPrecio = null;                                     // precio manual del simulador (no se guarda)
-function simCalc(){
-  const P = S.prefs, fam = P.simFam, d = S.datos, liq = liquidacion();
-  const filas = ((d[fam] || {}).filas || []).filter(f => f.dias > 0 && !(fam === "cer" && f.tipo === "CUPÓN"));
-  const sel = $("simT"), lista = filas.map(f => f.t);
-  if (sel.dataset.list !== lista.join()){ sel.innerHTML = lista.map(t => `<option>${esc(t)}</option>`).join(""); sel.dataset.list = lista.join(); }
-  if (!lista.includes(P.simT)) P.simT = lista[0] || null;
-  sel.value = P.simT || "";
-  const f = filas.find(x => x.t === P.simT); if (!f) return null;
-  const precio = simPrecio > 0 ? simPrecio : f.p;
-  const r = {f, fam, liq, precio, dias: f.dias, venc: f.v, escenario: []};
-  if (!(precio > 0)) return r;
-  const monto = P.simMonto || 0, com = (P.simCom || 0) / 100;
-  r.vn = monto / (precio * (1 + com)) * 100;                    // VN que se compran con el monto, neto de comisión
-  r.inversion = r.vn / 100 * precio * (1 + com); r.comision = r.vn / 100 * precio * com;
-  const be = d.be || {inf: [], tam: [], dev: []};
-  // Cobro al vencimiento por cada 100 VN, según la familia
-  const legCer = t => {
-    const c = (d.cer?.filas || []).find(x => x.t === t); if (!c || !c.coef) return null;
-    const auto = (be.inf.find(x => x.t === t) || {}).mens;
-    const inf = P.simInf != null ? P.simInf : auto != null ? auto : 2;
-    const desde = d.cer.fechaAplic, hasta = habilAtras(c.v, 10);
-    const meses = Math.max(0, (dn(hasta) - dn(desde)) / 30.4375);
-    return {cobro: 100 * c.coef * Math.pow(1 + inf / 100, meses), inf, auto: P.simInf == null && auto != null};
-  };
-  const legTam = t => { const x = (d.tamar?.filas || []).find(y => y.t === t); return x && x.vf ? {cobro: x.vf, tam: d.tamar.proy} : null; };
-  if (fam === "lecaps") r.cobro100 = f.vf;
-  else if (fam === "cer"){
-    const c = legCer(f.t); if (c){ r.cobro100 = c.cobro; r.escenario.push(["inf", c.inf, c.auto]); }
-    if (f.t.startsWith("TXM")){ const tm = legTam(f.t); if (tm && c){ r.dual = {cer: c.cobro, tam: tm.cobro}; r.cobro100 = Math.max(c.cobro, tm.cobro); } }
-  } else if (fam === "tamar"){
-    const tm = legTam(f.t); if (tm){ r.cobro100 = tm.cobro; r.escenario.push(["tam", tm.tam]); }
-    if (f.t.startsWith("TXM")){ const c = legCer(f.t); if (c && tm){ r.dual = {cer: c.cobro, tam: tm.cobro}; r.cobro100 = Math.max(c.cobro, tm.cobro); r.escenario.push(["inf", c.inf, c.auto]); } }
-  } else if (fam === "dl"){
-    const auto = (be.dev.find(x => x.t === f.t) || {}).mens, tc = d.dl.tc;
-    const dev = P.simDev != null ? P.simDev : auto != null ? auto : 1.5;
-    if (tc){ r.tcVto = tc * Math.pow(1 + dev / 100, f.dias / 30); r.cobro100 = 100 * r.tcVto; r.usd = r.vn; r.escenario.push(["dev", dev, P.simDev == null && auto != null]); }
-  }
-  if (r.cobro100 == null) return r;
-  r.cobro = r.vn / 100 * r.cobro100;
-  r.ganancia = r.cobro - r.inversion;
-  const m = tasas(r.cobro / r.inversion, f.dias);
-  Object.assign(r, {dir: m.dir * 100, tna: m.tna * 100, tea: m.tea * 100, tem: m.tem * 100});
-  const fx = fijaA(f.dias, f.v);
-  if (fam !== "lecaps" && fx && !fx.fuera){ r.fija = fx.tea * 100; r.cobroFija = r.inversion * Math.pow(1 + fx.tea, f.dias / 365); r.difFija = r.cobro - r.cobroFija; r.parFija = fx.par; }
-  return r;
-}
-function pintarSim(){
+// ---------- Render: Top ----------
+function filasTop(){
   const P = S.prefs;
-  document.querySelectorAll("#simFam button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === P.simFam));
-  if (document.activeElement !== $("simMonto")) $("simMonto").value = P.simMonto ? fmt(P.simMonto, 0) : "";
-  if (document.activeElement !== $("simCom")) $("simCom").value = P.simCom != null ? String(P.simCom).replace(".", ",") : "";
-  const r = simCalc();
-  if (!r){ $("simOut").innerHTML = `<div class="tile"><div class="sub">No hay bonos de esta familia con datos todavía.</div></div>`; $("simEsc").innerHTML = ""; $("simNota").textContent = ""; return; }
-  if (document.activeElement !== $("simPrecio")) $("simPrecio").value = simPrecio > 0 ? aInput(simPrecio) : "";
-  $("simPrecio").placeholder = r.f.p > 0 ? fmt(r.f.p, 3) + " (en vivo)" : "sin precio";
-  // escenario editable según la familia
-  const esc_ = [];
-  if (P.simFam === "cer" || (P.simFam === "tamar" && r.f.t.startsWith("TXM"))){
-    const e = r.escenario.find(x => x[0] === "inf");
-    esc_.push(`<label class="ctl"><span>Inflación mensual esperada %</span><input type="text" inputmode="decimal" id="simInf" style="width:150px" placeholder="${e ? fmt(e[1]) + (e[2] ? " (breakeven)" : "") : "2,00"}" value="${P.simInf != null ? String(P.simInf).replace(".", ",") : ""}"></label>`);
-  }
-  if (P.simFam === "dl"){
-    const e = r.escenario.find(x => x[0] === "dev");
-    esc_.push(`<label class="ctl"><span>Devaluación mensual esperada %</span><input type="text" inputmode="decimal" id="simDev" style="width:150px" placeholder="${e ? fmt(e[1]) + (e[2] ? " (breakeven)" : "") : "1,50"}" value="${P.simDev != null ? String(P.simDev).replace(".", ",") : ""}"></label>`);
-  }
-  if (P.simFam === "tamar") esc_.push(`<div class="ctl"><span>TAMAR proyectada</span><div style="font-family:var(--f-mono);padding:6px 0">${S.datos.tamar?.proy != null ? fmt(S.datos.tamar.proy) + "%" : "—"} <span class="dim">· se cambia en la solapa TAMAR</span></div></div>`);
-  const foco = document.activeElement?.id;
-  $("simEsc").innerHTML = esc_.join("");
-  if (foco && $(foco) && ["simInf", "simDev"].includes(foco)){ const el = $(foco); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-  for (const [id, k] of [["simInf", "simInf"], ["simDev", "simDev"]]) if ($(id)) $(id).oninput = e => { P[k] = parseNum(e.target.value); guardar(); render(); };
-  if (!(r.precio > 0)){ $("simOut").innerHTML = `<div class="tile"><div class="sub">${esc(r.f.t)} no tiene precio: escribilo en el campo Precio.</div></div>`; $("simNota").textContent = ""; return; }
-  if (r.cobro == null){ $("simOut").innerHTML = `<div class="tile"><div class="sub">Faltan datos para proyectar el cobro (CER, TAMAR o tipo de cambio del BCRA).</div></div>`; $("simNota").textContent = ""; return; }
-  const t = (l, v, sub, cl) => `<div class="tile"><div class="lbl">${l}</div><div class="val ${cl || ""}">${v}</div><div class="sub">${sub || "&nbsp;"}</div></div>`;
-  const gan = signo(r.ganancia);
-  $("simOut").innerHTML = `<div class="hero">
-      <div><div class="lbl">Invertís</div><div class="big">$${fmt(r.inversion, 0)}</div></div>
-      <div><div class="lbl">Cobrás el ${fFecha(r.venc)}</div><div class="big">$${fmt(r.cobro, 0)}</div></div>
-      <div><div class="lbl">Ganás</div><div class="big ${gan}">$${fmt(r.ganancia, 0)}</div></div>
-    </div>` + [
-    t("VN que comprás", fmt(r.vn, 0), `a ${fmt(r.precio, 3)}${r.comision ? ` · comisión $${fmt(r.comision, 0)}` : ""}`),
-    t("Plazo", `${r.dias} días`, `liquida ${fFecha(r.liq)}`),
-    t("Rendimiento directo", `${fmt(r.dir)}%`, "en todo el plazo", gan),
-    t("TNA", `${fmt(r.tna)}%`, "simple, actual/365"),
-    t("TEA", `${fmt(r.tea)}%`, ""),
-    t("TEM", `${fmt(r.tem)}%`, ""),
-    r.usd != null ? t("En dólares", `US$ ${fmt(r.usd, 0)}`, `dólar al vencimiento $${fmt(r.tcVto, 2)}`) : "",
-    r.dual ? t("Dual: paga la pata", r.dual.cer >= r.dual.tam ? "CER" : "TAMAR", `CER $${fmt(r.vn / 100 * r.dual.cer, 0)} · TAMAR $${fmt(r.vn / 100 * r.dual.tam, 0)}`) : "",
-    r.difFija != null ? t("vs tasa fija al mismo plazo", Math.abs(r.difFija) < 1 ? "$0 (empata)" : `${r.difFija > 0 ? "+" : "−"}$${fmt(Math.abs(r.difFija), 0)}`, `con TEA fija ${fmt(r.fija)}%${r.parFija ? " (" + esc(r.parFija) + ")" : ""} cobrarías $${fmt(r.cobroFija, 0)}`, signo(r.difFija)) : "",
-  ].join("");
-  const notas = {
-    lecaps: "Tasa fija: el cobro al vencimiento es el pago final del bono, sin supuestos.",
-    cer: "CER: el cobro = VN × coeficiente CER al vencimiento, proyectando el CER con la inflación mensual (por defecto, la breakeven de ese bono: la que lo hace rendir igual que la tasa fija). Con tu propia inflación ves cuánto ganarías si se cumple.",
-    tamar: "TAMAR: el cobro usa la TAMAR proyectada de la solapa TAMAR. En los duales CER/TAMAR se cobra la pata más alta.",
-    dl: "Dólar linked: cobrás 100 dólares por cada 100 VN, en pesos al A3500 del vencimiento. El dólar se proyecta con la devaluación mensual (por defecto, la implícita contra la tasa fija).",
-  };
-  $("simNota").textContent = notas[P.simFam] + " No incluye impuestos.";
+  return (S.datos.top || []).filter(r => (P.topFam === "todos" || r.fam === P.topFam) && (!P.topOp || r.ops > 0 || r.vn > 0));
 }
-
-// ---------- Render: breakevens ----------
-function celdaFija(r){
-  if (r.fx.fuera) return `<td class="dim" title="Plazo fuera de la curva de tasa fija">fuera de curva</td>`;
-  const nota = r.fx.par ? ` <span class="dim" style="font-size:.75rem">vs ${esc(r.fx.par)}</span>` : r.fx.extrap ? ` <span class="dim" title="Extrapolado">*</span>` : "";
-  return `<td>${fmt(r.fija)}${nota}</td>`;
+function tablaTop(id, filas, cols){
+  const tk = {h: "Ticker", l: true, f: r => `<a class="tka" href="#${r.fam}" data-goto="${r.fam}">${esc(r.t)}</a>`, cls: "tk"};
+  const fam = {h: "Familia", l: true, f: r => `<span class="tag f-${r.fam}">${esc(r.tipo || r.famN)}</span>`};
+  const cs = [tk, fam, ...cols];
+  $(id).innerHTML = `<thead><tr><th class="l">#</th>${cs.map(c => `<th class="${c.l ? "l" : ""}">${c.h}</th>`).join("")}</tr></thead><tbody>`
+    + (filas.length ? filas.map((r, i) => `<tr><td class="rk">${i + 1}</td>${cs.map(c => `<td class="${c.l ? "l " : ""}${c.cls || ""}">${c.f(r)}</td>`).join("")}</tr>`).join("")
+      : `<tr><td class="l" colspan="${cs.length + 1}">Sin datos para este filtro.</td></tr>`) + "</tbody>";
 }
-function conviene(exp, be, si, no){
-  if (exp == null || be == null || !isFinite(be)) return "<td class=\"dim\">–</td>";
-  const gana = exp > be;
-  return `<td><span class="pill ${gana ? "up" : "flat"}" style="${gana ? "" : "color:var(--ink)"}">${gana ? si : no}</span> <span class="dim">${fPb((exp - be) * 100)} pb</span></td>`;
-}
-function tablaBE(id, cab, filas){
-  $(id).innerHTML = `<thead><tr>${cab.map(([h, l]) => `<th class="${l ? "l" : ""}">${h}</th>`).join("")}</tr></thead><tbody>` +
-    (filas.length ? filas.join("") : `<tr><td class="l" colspan="${cab.length}">Sin datos todavía: hace falta precio del bono, la serie del BCRA y la curva de Lecaps.</td></tr>`) + "</tbody>";
-}
-function pintarBE(b){
-  const P = S.prefs;
-  tablaBE("tblBI", [["Ticker",1],["Vencimiento"],["Días"],["TIR real %"],["Tasa fija TEA %"],["Inflación BE anual %"],["Inflación BE mensual %"],["Con tu escenario",1]],
-    b.inf.map(r => `<tr><td class="l tk">${esc(r.t)}</td><td>${fFecha(r.v)}</td><td>${r.dias}</td><td>${fmt(r.tir)}</td>${celdaFija(r)}<td>${fmt(r.anual)}</td><td class="strong">${fmt(r.mens)}</td>${conviene(P.expInf, r.mens, "CER", "Tasa fija")}</tr>`));
-  tablaBE("tblBT", [["Ticker",1],["Vencimiento"],["Días"],["TIR % (TAMAR actual)"],["Tasa fija TEA %"],["TAMAR implícita (TNA %)"],["TAMAR implícita (TEM %)"],["vs TAMAR proyectada (pb)"],["Con tu escenario",1]],
-    b.tam.map(r => `<tr><td class="l tk">${esc(r.t)}</td><td>${fFecha(r.v)}</td><td>${r.dias}</td><td>${fmt(r.tir)}</td>${celdaFija(r)}<td class="strong">${fmt(r.be)}</td><td>${fmt(r.beTem)}</td><td>${r.vsAct == null ? "–" : `<span class="pill ${signo(-r.vsAct)}">${fPb(r.vsAct)}</span>`}</td>${conviene(P.expTam, r.be, "TAMAR", "Tasa fija")}</tr>`));
-  tablaBE("tblBD", [["Ticker",1],["Vencimiento"],["Días"],["TIR USD %"],["Tasa fija TEA %"],["Dólar breakeven"],["Deval. total %"],["Deval. mensual %"],["Con tu escenario",1]],
-    b.dev.map(r => `<tr><td class="l tk">${esc(r.t)}</td><td>${fFecha(r.v)}</td><td>${r.dias}</td><td>${fmt(r.tir)}</td>${celdaFija(r)}<td>${fmt(r.tcbe)}</td><td>${fmt(r.total)}</td><td class="strong">${fmt(r.mens)}</td>${conviene(P.expDev, r.mens, "Dollar linked", "Tasa fija")}</tr>`));
-  $("notaB").textContent = "Tasa fija: TEA de la curva de Lecaps/Boncaps interpolada al plazo; «vs TICKER» = hay un bono de tasa fija con el mismo vencimiento; * = extrapolado apenas fuera de la curva. «fuera de curva» = el plazo supera la Boncap más larga: sumá Boncaps más largas en Lecaps para cubrirlo. La inflación breakeven no corrige el rezago del CER (≈ 1,5 meses), así que mide la inflación del período desplazado. La TAMAR implícita usa la tira real pasada y la supone constante desde hoy. TX28 queda afuera por tener cupones.";
-  pintarGraficoBE(b);
-}
-function pintarGraficoBE(b){
-  const svg = $("svgB"), W = Math.max(320, $("chartB").clientWidth), H = W < 560 ? 300 : 360;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const series = [
-    {k:"inf", c:"var(--pos)", n:"Inflación BE", pts: b.inf.filter(r => r.mens != null).map(r => ({x:r.dias, y:r.mens, t:r.t}))},
-    {k:"tam", c:"var(--accent)", n:"TAMAR implícita", pts: b.tam.filter(r => r.beTem != null && isFinite(r.beTem)).map(r => ({x:r.dias, y:r.beTem, t:r.t, extra:`TNA ${fmt(r.be)}%`}))},
-    {k:"dev", c:"var(--boncap)", n:"Deval. implícita", pts: b.dev.filter(r => r.mens != null).map(r => ({x:r.dias, y:r.mens, t:r.t}))},
-  ];
-  const linea = b.curva.map(c => ({x:c.dias, y:c.tem}));
-  const todos = [...series.flatMap(s => s.pts), ...linea];
-  if (!todos.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">Sin datos para graficar</text>`; return; }
-  const exp = [[S.prefs.expInf, "var(--pos)", "inflación"], [S.prefs.expTam != null ? temTamar(S.prefs.expTam) * 100 : null, "var(--accent)", "TAMAR"], [S.prefs.expDev, "var(--boncap)", "devaluación"]].filter(e => e[0] != null && isFinite(e[0]));
-  const ys = [...todos.map(p => p.y), ...exp.map(e => e[0])];
-  const P = {l: 52, r: 18, t: 22, b: 40};
-  const xMax = Math.max(...todos.map(p => p.x)) * 1.06;
-  let yMin = Math.min(...ys, 0), yMax = Math.max(...ys);
-  const pad = Math.max(0.2, (yMax - yMin) * 0.12); yMin = Math.min(yMin, 0); yMax += pad;
-  const X = v => P.l + v / xMax * (W - P.l - P.r), Y = v => H - P.b - (v - yMin) / (yMax - yMin) * (H - P.t - P.b);
-  let g = "";
-  const ty = ticks(yMin, yMax), tx = ticks(0, xMax);
-  ty.forEach(v => { if (v < yMin || v > yMax) return; g += `<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v, ty.dec)}%</text>`; });
-  tx.forEach(v => { if (v > xMax) return; g += `<line x1="${X(v)}" x2="${X(v)}" y1="${P.t}" y2="${H-P.b}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(v)}" y="${H-P.b+18}" text-anchor="middle">${fmt(v, 0)}</text>`; });
-  g += `<text x="${(P.l + W - P.r)/2}" y="${H-4}" text-anchor="middle">Días al vencimiento</text><text x="${P.l}" y="${P.t-8}">% mensual</text>`;
-  let ultY = -1e9;                                   // etiquetas apiladas si dos escenarios quedan pegados
-  [...exp].sort((a, b) => b[0] - a[0]).forEach(([v, c, n]) => {
-    let ly = Y(v) - 5; if (ly - ultY < 13) ly = ultY + 13; ultY = ly;
-    g += `<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="1.4" stroke-dasharray="7 5" opacity=".8"/><text x="${W-P.r}" y="${ly}" text-anchor="end" style="fill:${c}">tu ${n}</text>`;
-  });
-  if (linea.length > 1) g += `<path d="${linea.map((p, i) => (i ? "L" : "M") + X(p.x).toFixed(1) + " " + Y(p.y).toFixed(1)).join("")}" fill="none" stroke="var(--ink)" stroke-width="1.8" opacity=".7"/>`;
-  const pts = [];
-  series.forEach(s => s.pts.forEach(p => { pts.push({...p, c:s.c, n:s.n}); }));
-  pts.forEach((p, i) => { g += `<g class="pt" data-i="${i}" style="cursor:pointer"><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="10" fill="transparent"/><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="${p.c}" stroke="var(--surface)" stroke-width="1.5"/></g>`; });
-  svg.innerHTML = g;
-  $("legEsc").textContent = exp.length ? "– – tu escenario" : "";
-  const tip = $("tipB");
-  svg.querySelectorAll(".pt").forEach(el => {
-    const p = pts[+el.dataset.i];
-    const show = () => { tip.innerHTML = `<b>${esc(p.t)}</b> · ${p.n}<br>${fmt(p.y)}% mensual${p.extra ? " · " + p.extra : ""}<br>${p.x} días`;
-      const r = svg.getBoundingClientRect(), k = r.width / W; tip.style.left = Math.min(Math.max(X(p.x)*k, 90), r.width - 90) + "px"; tip.style.top = Y(p.y)*k + "px"; tip.hidden = false; };
-    el.addEventListener("pointerenter", show); el.addEventListener("click", show); el.addEventListener("pointerleave", () => tip.hidden = true);
-  });
+function pintarTop(){
+  const P = S.prefs, n = P.topN || 10, fs = filasTop();
+  document.querySelectorAll("#topFam button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === P.topFam));
+  document.querySelectorAll("#topN button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === n));
+  $("topOp").checked = !!P.topOp;
+  for (const k of ["alSalto", "alCierre", "alDias"]) if (document.activeElement !== $(k)) $(k).value = P[k] != null ? String(P[k]).replace(".", ",") : "";
+  $("alToast").checked = !!P.alToast;
+  tablaTop("topAlertas", S.alertas.filter(a => P.topFam === "todos" || a.fam === P.topFam), [
+    {h: "Hora", f: a => a.hora}, {h: "Tipo", l: true, f: a => a.clase === "salto" ? "Salto entre consultas" : "Contra el cierre"},
+    {h: "Precio", f: a => `${fmt(a.pAnt, 3)} → <b>${fmt(a.p, 3)}</b>`}, {h: "Δ tasa (pb)", f: a => `${fPb(a.d)} <span class="dim" style="font-size:.75rem">${a.lab}</span>`, cls: "strong"},
+    {h: "Ops del día", f: a => a.ops == null ? "–" : a.ops < 5 ? `<span class="pill down">${a.ops} · pocas</span>` : fmt(a.ops, 0)},
+  ]);
+  if (!S.alertas.length) $("topAlertas").tBodies[0].innerHTML = `<tr><td class="l" colspan="8">${mercadoAbierto() ? "Sin alertas por ahora." : "Sin alertas. Se activan con la rueda abierta (11 a 17 hs)."}</td></tr>`;
+  const top = (arr, key, dir) => arr.filter(r => r[key] != null && isFinite(r[key])).sort((a, b) => (b[key] - a[key]) * dir).slice(0, n);
+  const pill = (x, inv) => x == null ? "–" : `<span class="pill ${signo(inv ? -x : x)}">${flecha(x)} ${fmt(Math.abs(x))}</span>`;
+  const pb = (x, inv) => x == null || !isFinite(x) ? "–" : `<span class="pill ${Math.abs(x) < 1 ? "flat" : signo(inv ? -x : x)}">${fPb(x)}</span>`;
+  const tasa = r => r.tasa == null ? "–" : `${fmt(r.tasa)}% <span class="dim" style="font-size:.75rem">${r.lab}</span>`;
+  const precio = {h: "Precio", f: r => fmt(r.p, 3)};
+  const total = fs.reduce((a, r) => a + r.monto, 0), maxM = Math.max(1, ...fs.map(r => r.monto));
+  tablaTop("topVol", top(fs.filter(r => r.monto > 0), "monto", 1), [
+    {h: "Monto $ (M)", f: r => `${fmt(r.monto / 1e6, 1)}<span class="barra" style="width:${Math.round(60 * r.monto / maxM)}px"></span>`, cls: "strong"},
+    {h: "% del total", f: r => total ? fmt(r.monto / total * 100, 1) : "–"},
+    {h: "Operaciones", f: r => r.ops ? fmt(r.ops, 0) : "–"},
+    {h: "VN (M)", f: r => fmt(r.vn / 1e6, 1)},
+    {h: "Var %", f: r => pill(r.var)}, {h: "Tasa", f: tasa}, {h: "Δ tasa (pb)", f: r => pb(r.dbps, true)},
+  ]);
+  const colsVar = [{h: "Var %", f: r => pill(r.var), cls: "strong"}, precio, {h: "Δ tasa (pb)", f: r => pb(r.dbps, true)}, {h: "Ops", f: r => r.ops ? fmt(r.ops, 0) : "–"}];
+  tablaTop("topSube", top(fs.filter(r => r.var > 0), "var", 1), colsVar);
+  tablaTop("topBaja", top(fs.filter(r => r.var < 0), "var", -1), colsVar);
+  const colsBp = [{h: "Δ tasa (pb)", f: r => pb(r.dbps, true), cls: "strong"}, {h: "Tasa", f: tasa}, {h: "Var %", f: r => pill(r.var)}, {h: "Ops", f: r => r.ops ? fmt(r.ops, 0) : "–"}];
+  tablaTop("topComp", top(fs.filter(r => r.dbps < 0), "dbps", -1), colsBp);
+  tablaTop("topDesc", top(fs.filter(r => r.dbps > 0), "dbps", 1), colsBp);
+  const colsCv = [{h: "vs curva (pb)", f: r => pb(r.vsc), cls: "strong"}, {h: "Tasa", f: tasa}, precio, {h: "Var %", f: r => pill(r.var)}];
+  tablaTop("topBarato", top(fs.filter(r => r.vsc > 0), "vsc", 1), colsCv);
+  tablaTop("topCaro", top(fs.filter(r => r.vsc < 0), "vsc", -1), colsCv);
+  tablaTop("topSpread", top(fs.filter(r => r.spread != null), "spread", 1), [
+    {h: "Spread (pb)", f: r => fmt(r.spread, 0), cls: "strong"}, {h: "Bid", f: r => fmt(r.bid, 3)}, {h: "Ask", f: r => fmt(r.ask, 3)},
+    {h: "Tasa", f: tasa}, {h: "Ops", f: r => r.ops ? fmt(r.ops, 0) : "–"},
+  ]);
+  $("notaTop").textContent = "Tasa clave por familia: TNA en tasa fija (incluye los CER/TAMAR ya fijos), TIR real en CER, TIR en TAMAR y TIR USD en dólar linked. "
+    + "Todo se calcula con el último operado de data912 (24 hs), sin precios manuales. El Δ tasa recalcula la tasa al cierre anterior implícito (último / (1 + var%)) con el mismo CER, TAMAR y tipo de cambio de hoy, así que muestra solo el movimiento de precio. "
+    + "vs curva: distancia a la curva logarítmica de su propia familia. Los duales cuentan una sola vez, en CER. Con el mercado cerrado, volumen y variación son los de la última rueda.";
 }
 
 // ---------- Cinta ----------
@@ -1634,24 +1644,23 @@ function pintarEditor(tab){
 // ---------- Render general ----------
 function render(){
   const liq = liquidacion();
-  S.datos.lecaps = calcLecaps(liq);
+  S.fijos = calcFijos();
   S.datos.cer = calcCer(liq);
   S.datos.tamar = calcTamar(liq);
+  S.datos.lecaps = calcLecaps(liq);
   S.datos.dl = calcDl(liq);
-  S.datos.be = calcBE(liq);
+  if (S.prefs.tab === "top") S.datos.top = calcTop(liq);
   if (URL_RV[S.prefs.tab]) S.datos.rv = pintarRV(S.prefs.tab);
   pintarCinta(); pintarCinta2();
   pintarEstado(); pintarTape(liq);
   if (S.prefs.tab === "lecaps"){
     const d = S.datos.lecaps;
     pintarCurva({svg:"svgL", chart:"chartL", tip:"tipL"}, d.filas, "tna", d.fit, "TNA",
-      f => f.tipo === "BONCAP" ? "var(--boncap)" : "var(--accent)",
-      f => `<b>${esc(f.t)}</b> · ${f.tipo}${f.manual ? " · manual" : ""}<br>TNA ${fmt(f.tna)}% · TEM ${fmt(f.tem)}%<br>Precio ${fmt(f.p,3)} · ${f.dias} días${f.vsc != null ? `<br>vs curva ${fPb(f.vsc)} pb` : ""}`);
+      f => f.fijo ? "var(--pos)" : f.tipo === "BONCAP" ? "var(--boncap)" : "var(--accent)",
+      f => `<b>${esc(f.t)}</b> · ${f.tipo}${f.manual ? " · manual" : ""}<br>TNA ${fmt(f.tna)}% · TEM ${fmt(f.tem)}%<br>Precio ${fmt(f.p,3)} · ${f.dias} días${f.vsc != null ? `<br>vs curva ${fPb(f.vsc)} pb` : ""}${f.fijo ? `<br>Pago final ${fmt(f.vf,4)}<br>${esc(detalleFijo(f.fijo))}` : ""}`);
     pintarTabla("lecaps", d.filas); notaTabla("lecaps", d.filas);
-  } else if (S.prefs.tab === "sim"){
-    pintarSim();
-  } else if (S.prefs.tab === "be"){
-    pintarBE(S.datos.be);
+  } else if (S.prefs.tab === "top"){
+    pintarTop();
   } else if (URL_RV[S.prefs.tab]){
     // CEDEARs y acciones: la tabla ya se pintó arriba
   } else if (S.prefs.tab === "dl"){
@@ -1663,14 +1672,14 @@ function render(){
     pintarTabla("dl", d.filas); notaTabla("dl", d.filas);
   } else if (S.prefs.tab === "tamar"){
     const d = S.datos.tamar;
-    pintarTamBox(d);
+    pintarTamBox(d); pintarFijos("fijosT", S.tamar, liq);
     pintarCurva({svg:"svgT", chart:"chartT", tip:"tipT"}, d.filas, "tir", d.fit, "TIR",
       f => f.tipo === "TAMAR" ? "var(--accent)" : "var(--boncap)",
       f => `<b>${esc(f.t)}</b> · ${f.tipo}${f.manual ? " · manual" : ""}<br>TIR ${fmt(f.tir)}% · TEM ${fmt(f.tem)}%<br>TNA 32 d ${fmt(f.tna)}% · margen ${fmt(f.mimp)}% (emisión ${fmt(f.mg)}%)<br>Precio ${fmt(f.p,3)} · ${f.dias} días`);
     pintarTabla("tamar", d.filas); notaTabla("tamar", d.filas);
   } else {
     const d = S.datos.cer;
-    pintarCerBox(d);
+    pintarCerBox(d); pintarFijos("fijosC", S.cer, liq);
     pintarCurva({svg:"svgC", chart:"chartC", tip:"tipC"}, d.filas, "tir", d.fit, "TIR real",
       f => ({DUAL:"var(--boncap)", LECER:"var(--pos)", "CUPÓN":"var(--manual)"})[f.tipo] || "var(--accent)",
       f => `<b>${esc(f.t)}</b>${f.manual ? " · manual" : ""}<br>TIR real ${fmt(f.tir)}% · TEM real ${fmt(f.tem)}%<br>Precio ${fmt(f.p,3)} · paridad ${fmt(f.par)}%<br>${f.dias} días${f.vsc != null ? ` · vs curva ${fPb(f.vsc)} pb` : ""}`);
@@ -1682,29 +1691,25 @@ function mostrarTab(tab){
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
   document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tab);
   if (URL_RV[tab]){ render(); if (!S.rv[tab]) cargarRV(tab).then(render); return; }
-  if (tab === "be" || tab === "sim"){ render(); return; }
+  if (tab === "top"){ render(); return; }
   pintarEditor(tab); render();
 }
 function pintarControles(){
   document.querySelectorAll("#segLiq button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.prefs.modo));
   $("ctlFecha").hidden = S.prefs.modo !== "Fecha";
+  $("ctlCi").hidden = S.prefs.modo !== "CI";
+  if (document.activeElement !== $("inCi")) $("inCi").value = S.prefs.ciUrl || "";
   $("inFecha").value = S.prefs.fecha || habil(hoyAR(), 1);
   $("selFuente").value = S.prefs.fuente;
   $("chkCinta").checked = S.prefs.cinta;
-  for (const k of ["expInf", "expTam", "expDev"]) if (document.activeElement !== $(k)) $(k).value = S.prefs[k] != null ? String(S.prefs[k]).replace(".", ",") : "";
-
+  
 }
 
 // ---------- Eventos ----------
-$("segLiq").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.prefs.modo = b.dataset.v; if (b.dataset.v === "Fecha" && !S.prefs.fecha) S.prefs.fecha = habil(hoyAR(), 1); guardar(); pintarControles(); render(); });
+$("segLiq").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.prefs.modo = b.dataset.v; if (b.dataset.v === "Fecha" && !S.prefs.fecha) S.prefs.fecha = habil(hoyAR(), 1); guardar(); pintarControles(); render(); refrescar(); });
+$("inCi").addEventListener("change", e => { S.prefs.ciUrl = e.target.value.trim(); guardar(); refrescar(); });
 $("inFecha").addEventListener("change", e => { S.prefs.fecha = e.target.value || null; guardar(); render(); });
 $("selFuente").addEventListener("change", e => { S.prefs.fuente = e.target.value; S.prev = {}; guardar(); render(); });
-$("simFam").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ S.prefs.simFam = b.dataset.v; S.prefs.simT = null; simPrecio = null; guardar(); render(); } });
-$("simT").addEventListener("change", e => { S.prefs.simT = e.target.value; simPrecio = null; guardar(); render(); });
-$("simMonto").addEventListener("input", e => { S.prefs.simMonto = parseNum(e.target.value.replace(/\./g, "")); guardar(); render(); });
-$("simPrecio").addEventListener("input", e => { simPrecio = parseNum(e.target.value); render(); });
-$("simCom").addEventListener("input", e => { S.prefs.simCom = parseNum(e.target.value); guardar(); render(); });
-for (const k of ["expInf", "expTam", "expDev"]) $(k).addEventListener("input", e => { S.prefs[k] = parseNum(e.target.value); guardar(); render(); });
 $("chkCinta").addEventListener("change", e => { S.prefs.cinta = e.target.checked; guardar(); cinta2HTML = ""; if (S.prefs.cinta) cargarCinta(); pintarCinta(); pintarCinta2(); });
 // Modo negro: sigue al sistema hasta que lo elegís a mano
 const oscuroSistema = () => { try { return matchMedia("(prefers-color-scheme: dark)").matches; } catch { return false; } };
@@ -1762,8 +1767,20 @@ for (const tab of ["lecaps", "cer", "tamar", "dl"]){
   });
 }
 document.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", () => {
-  const lista = S[b.dataset.clear].map(i => i.t); lista.forEach(t => delete S.manual[t]); render();
+  const tab = b.dataset.clear, lista = (S.datos[tab]?.filas || []).map(f => f.t).concat(S[tab].map(i => i.t));
+  lista.forEach(t => delete S.manual[t]); render();
 }));
+$("topFam").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ S.prefs.topFam = b.dataset.v; guardar(); render(); } });
+$("topN").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ S.prefs.topN = +b.dataset.v; guardar(); render(); } });
+for (const k of ["alSalto", "alCierre", "alDias"]) $(k).addEventListener("change", e => { S.prefs[k] = parseNum(e.target.value); guardar(); render(); });
+$("alToast").addEventListener("change", e => { S.prefs.alToast = e.target.checked; guardar(); });
+$("alBorrar").addEventListener("click", () => { S.alertas = []; S.alertaDia = new Set(); guardarAlertas(); render(); });
+$("topOp").addEventListener("change", e => { S.prefs.topOp = e.target.checked; guardar(); render(); });
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-goto]"); if (!g) return; e.preventDefault();
+  mostrarTab(g.dataset.goto); try { history.replaceState(null, "", "#" + g.dataset.goto); } catch {}
+  window.scrollTo({top: 0, behavior: "smooth"});
+});
 document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
   const tab = b.dataset.add; S[tab].push({t:"", e:"", v:""}); guardar(); pintarEditor(tab);
   $(`ed-${tab}-t-${S[tab].length - 1}`)?.focus();
@@ -1812,9 +1829,9 @@ let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTime
     for (const d of BASE[k]) if (!tiene.has(d.t) && !borrados.has(d.t)) S[k].push({...d});   // instrumentos nuevos de la lista base
     S[k] = S[k].filter(i => !i.v || i.v > hoyV).sort((a, b) => (a.v || "9") < (b.v || "9") ? -1 : 1);
   }
-  guardar();
+  guardar(); cargarAlertas();
   const h = (location.hash || "").slice(1);
-  const TABS = ["lecaps", "cer", "tamar", "dl", "be", "sim", "cedears", "acciones"];
+  const TABS = ["lecaps", "cer", "tamar", "dl", "top", "cedears", "acciones"];
   if (TABS.includes(h)) S.prefs.tab = h;
   if (!TABS.includes(S.prefs.tab)) S.prefs.tab = "lecaps";
   pintarControles(); mostrarTab(S.prefs.tab);
@@ -1822,6 +1839,7 @@ let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTime
   pintarControles(); render();
   cargarCachePrecios(); render();                              // muestra al toque la última foto guardada
   await Promise.allSettled([cargarPrecios(), cargarCer(), cargarTamar(), cargarTc()]);
+  if (S.estado === "ok") detectarAlertas();
   pintarEditor(S.prefs.tab); render(); programar();
   setInterval(pintarEstado, 30000);
   cargarCinta();
