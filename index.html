@@ -1077,9 +1077,10 @@ async function cargarTamar(){
   try { S.tamSerie = await serieBcra(44, S.tamar.filter(i => i.e).map(i => i.e)); S.tamOk = true; } catch { S.tamOk = false; }
 }
 // Precios CI (T0) desde el Worker de IOL: solo en modo CI y con la URL cargada
+const CI_DEFAULT = "https://iol-proxy-gamma.vercel.app";          // proxy de IOL (Vercel); se puede pisar desde el campo
 const tickersBonos = () => [...new Set([...S.lecaps, ...S.cer, ...S.tamar, ...S.dl].map(i => i.t).filter(Boolean))];
 async function cargarCI(){
-  const url = (S.prefs.ciUrl || "").trim().replace(/\/+$/, "");
+  const url = (S.prefs.ciUrl || CI_DEFAULT).trim().replace(/\/+$/, "");
   if (S.prefs.modo !== "CI" || !url){ S.ci = null; return; }
   try {
     const j = await getJSON(`${url}/ci?term=T0&symbols=${encodeURIComponent(tickersBonos().join(","))}`, 25000);
@@ -1698,7 +1699,7 @@ function pintarControles(){
   document.querySelectorAll("#segLiq button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.prefs.modo));
   $("ctlFecha").hidden = S.prefs.modo !== "Fecha";
   $("ctlCi").hidden = S.prefs.modo !== "CI";
-  if (document.activeElement !== $("inCi")) $("inCi").value = S.prefs.ciUrl || "";
+  if (document.activeElement !== $("inCi")) $("inCi").value = S.prefs.ciUrl || CI_DEFAULT;
   $("inFecha").value = S.prefs.fecha || habil(hoyAR(), 1);
   $("selFuente").value = S.prefs.fuente;
   $("chkCinta").checked = S.prefs.cinta;
